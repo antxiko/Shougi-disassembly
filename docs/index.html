@@ -1,0 +1,99 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shougi - commented disassembly</title>
+<style>
+:root{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;--linea:#23262e;
+  --rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
+@media (prefers-color-scheme:light){:root{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;
+  --panel:#f7f6f2;--linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}}
+:root[data-theme="dark"]{--tinta:#cfd0d4;--suave:#83868f;--fondo:#000;--panel:#0c0e13;
+  --linea:#23262e;--rojo:#ff897d;--cyan:#65dbef;--verde:#3eb849;--oro:#ded087}
+:root[data-theme="light"]{--tinta:#191a1e;--suave:#5a5d66;--fondo:#e9e7e1;--panel:#f7f6f2;
+  --linea:#d0cdc5;--rojo:#b23f34;--cyan:#1c6b7c;--verde:#2b7734;--oro:#8a7420}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);padding:0 1.25rem 6rem;
+  font:15px/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.w{max-width:1120px;margin:0 auto}
+.n{max-width:68ch}
+h1,h2,h3,h4{font-weight:400;text-wrap:balance}
+a{color:var(--cyan)}
+img{image-rendering:pixelated;max-width:100%;height:auto;display:block}
+header.top{display:flex;flex-direction:column;align-items:center;gap:1.5rem;
+  padding:4rem 0 2rem;text-align:center}
+header.top img{width:min(100%,642px)}
+.claim{max-width:60ch;color:var(--suave);font-size:1.05rem}
+.claim b{color:var(--tinta);font-weight:400}
+.ficha{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.5rem;width:100%;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);
+  border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);padding:.85rem 0}
+.ficha b{color:var(--rojo);font-weight:400}
+nav{display:flex;flex-wrap:wrap;gap:1.25rem;justify-content:center;padding:1.25rem 0;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+nav a{color:var(--suave);text-decoration:none;border-bottom:1px solid transparent}
+nav a:hover,nav a:focus{color:var(--tinta);border-bottom-color:var(--rojo)}
+nav.docs{border-top:1px solid var(--linea);border-bottom:1px solid var(--linea);
+  margin-bottom:1rem}
+section{margin-top:4.5rem;scroll-margin-top:1rem}
+section>h2{font-size:1rem;letter-spacing:.1em;text-transform:uppercase;
+  border-left:3px solid var(--rojo);padding-left:.9rem;margin:0 0 1.5rem}
+.cifras{display:grid;gap:1px;background:var(--linea);border:1px solid var(--linea);
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.cifra{background:var(--panel);padding:1.1rem}
+.cifra b{display:block;font-size:1.7rem;color:var(--oro);font-weight:400;
+  font-variant-numeric:tabular-nums;line-height:1.2}
+.cifra span{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--suave)}
+.hall{border-top:1px solid var(--linea);padding-top:1.75rem;margin-top:2.5rem}
+.hall:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.hall h3{margin:0 0 .75rem;font-size:1.15rem;color:var(--rojo)}
+.hall h4{color:var(--oro);margin:1.5rem 0 .5rem;font-size:.95rem}
+.hall p{margin:0 0 1rem}
+pre.asm{background:var(--panel);border-left:2px solid var(--verde);margin:1.25rem 0;
+  padding:1rem 1.1rem;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--tinta)}
+.par{display:grid;gap:1.25rem;grid-template-columns:1fr}
+@media(min-width:820px){.par{grid-template-columns:1fr 1fr}}
+.par figure{margin:0}
+table{border-collapse:collapse;width:100%;margin:1.25rem 0;font-size:13px;display:block;
+  overflow-x:auto}
+th,td{text-align:left;padding:.5rem .75rem;border-bottom:1px solid var(--linea)}
+th{color:var(--suave);font-weight:400;font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+td.num{font-variant-numeric:tabular-nums;color:var(--oro)}
+.nivel{margin-top:2rem}
+.nivel h3{margin:0 0 .9rem;font-size:.95rem;letter-spacing:.06em;text-transform:uppercase}
+.nivel em{color:var(--cyan);font-style:normal}
+.sep{color:var(--suave);margin:0 .6rem}
+.rejilla{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.rejilla figure{margin:0;background:var(--panel);box-shadow:0 0 0 1px var(--linea)}
+.rejilla figcaption{display:flex;justify-content:space-between;padding:.45rem .65rem;
+  font-size:11px;color:var(--suave);border-top:1px solid var(--linea)}
+.dir{font-variant-numeric:tabular-nums;color:var(--verde)}
+footer{margin-top:5rem;padding-top:1.5rem;border-top:1px solid var(--linea);
+  color:var(--suave);font-size:12px}
+
+/* Aviso de trabajo en curso: tiene que verse antes que las cifras, porque un
+   100% mal leido hace mas dano que no ponerlo. */
+.aviso{background:#3a2a10;border-left:3px solid var(--oro);margin:1.5rem auto;
+  padding:1rem 1.2rem;max-width:900px;border-radius:4px}
+.aviso p{margin:0;color:var(--tinta);font-size:15px;line-height:1.65}
+.galeria{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:1.5rem;margin:1.5rem 0}
+.galeria figure{margin:0}
+.galeria img{width:100%;height:auto;image-rendering:pixelated;
+  border:1px solid var(--linea);border-radius:3px}
+.galeria figcaption{color:var(--suave);font-size:13px;margin-top:.5rem}
+td audio{min-width:270px}
+audio{display:block;width:100%;max-width:640px;margin:.75rem 0 1.5rem}
+</style>
+<header class="top">
+  <img src="data:image/png;base64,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" alt="Shougi">
+  <p class="claim">Shogi, Japanese chess, against the computer. Here is <b>how it thinks</b>, with what each piece is worth to it: <b>it looks at a single move</b>. And its secrets: <b>keys that never appear on screen</b>, a forbidden checkmate it <b>accepts and also gives</b>, and a message with a typo.</p>
+  <p class="ficha">Pony - <b>(c) 1985</b> - signed by <b>System Soft</b> - <b>32 KB</b> - <b>MSX</b> - Dump <b>83df4081...</b></p>
+</header>
+<p class="ficha" style="border:1px solid var(--oro);padding:.8em 1em;margin:1.5em 0">
+<b>There are no screenshots from another emulator here.</b> Every picture comes from <b>reading the ROM</b> or <b>running it</b> on an emulator of ours. Where we set up the pieces by hand to test something, it says so.</p>
+<nav><a href="THE-GAME.html">The game</a><a href="HOW-IT-THINKS.html">How it thinks</a><a href="THE-RULES.html">The rules</a><a href="THE-MATCHES.html">The matches</a><a href="THE-PICTURES.html">The pictures</a><a href="THE-SOUND.html">The sound</a><a href="THE-TEXTS.html">The texts</a><span style="opacity:.35">|</span><a href="SECRETS-AND-BUGS.html">Secrets and bugs</a><span style="opacity:.35">|</span><a href="UNDER-THE-HOOD.html">Under the hood</a><a href="es/" style="margin-left:auto;color:var(--oro)">En castellano</a></nav>
+<section id="numbers">
+  <h2>The cartridge in numbers</h2>
+  <div class="cifras"><div class="cifra"><b>100%</b><span>of the binary explained</span></div><div class="cifra"><b>621</b><span>routines and labels</span></div><div class="cifra"><b>52.1%</b><span>of the listing commented</span></div><div class="cifra"><b>12,930</b><span>bytes of code</span></div><div class="cifra"><b>19,838</b><span>bytes of data</span></div><div class="cifra"><b>0</b><span>bytes unidentified</span></div></div>
+</section>
+<section id="pages"><h2>What is inside</h2><div class="hall"><h3>The game</h3><ul><li><a href="THE-GAME.html">The game</a>: what shogi is, the ten options and the controls.</li><li><a href="HOW-IT-THINKS.html">How it thinks</a>: what it looks at, what each piece is worth and how long it takes.</li><li><a href="THE-RULES.html">The rules</a>: which ones it keeps and which it skips.</li><li><a href="THE-MATCHES.html">The matches</a>: one won, one lost and the demo, move by move.</li><li><a href="THE-PICTURES.html">The pictures</a>: the pieces, the screens and the hand.</li><li><a href="THE-SOUND.html">The sound</a>: the two tunes and the effects, in MP3.</li><li><a href="THE-TEXTS.html">The texts</a>: all of them, in Japanese and translated.</li></ul></div><div class="hall"><h3>Curiosities</h3><ul><li><a href="SECRETS-AND-BUGS.html">Secrets and bugs</a>: the hidden keys, the typo, the leftovers and the other copies.</li></ul></div><div class="hall"><h3>Under the hood</h3><ul><li><a href="UNDER-THE-HOOD.html">Under the hood</a>: rebuilding the ROM, the figures and the memory.</li></ul></div></section>
+<footer><p>This is documentation and preservation work: the code and artwork still belong to their authors and to Pony / System Soft, and the cartridge image is not distributed.</p></footer>

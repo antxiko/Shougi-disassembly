@@ -1,0 +1,3377 @@
+D 0x4000 0x4020 cabecera "AB" y la direccion de INIT (0x4020); lo demas, ceros
+F 0x4000 2,w1,8
+B 0x4020 ===== ARRANQUE =====
+B 0x4020 Shougi, de Pony Canyon (1985). La pantalla de la partida lo firma SYSTEM SOFT. El jugador lleva las piezas de abajo; el ordenador, las de arriba.
+B 0x4020 El tablero son 121 bytes, 11 x 11, con un borde de 0x63: casilla = columna + 11 x fila. Hay dos, uno por bando: 0xE14F el del jugador y 0xE1C8 el del ordenador.
+B 0x4020 Piezas: 1 rey, 2 torre, 3 alfil, 4 oro, 5 plata, 6 caballo, 7 lanza, 8 peon; con 7 mas, promovidas (9 torre, 10 alfil, 12 plata, 13 caballo, 14 lanza, 15 peon). Las del ordenador, con 15 mas.
+B 0x4020 Las manos: 0xE241 la del jugador y 0xE248 la del ordenador, siete cuentas: torre, alfil, oro, plata, caballo, lanza y peon.
+B 0x4020 Para pensar hay una copia: tableros en 0xE24F y 0xE341, manos en 0xE433 y 0xE43A.
+B 0x4020 La partida se apunta desde 0xD000: opcion, libro, donde acaba, y tres bytes por jugada (de donde, a donde, si promociona).
+L 0x4020 arranque INIT: la BIOS salta aqui
+C 0x4020 primero, el resto del cartucho a la vista
+C 0x4023 y al programa
+L 0x4026 pone_pagina_2 Busca en que ranura esta el cartucho y la pone tambien de 0x8000 a 0xBFFF
+C 0x4026 empieza por la ranura 0
+C 0x4029 EXPTBL: que ranuras estan ampliadas
+C 0x4031 bit 7: esta lo esta
+C 0x4034 si no, una sola lectura
+C 0x4036 con la marca de ampliada
+C 0x4039 el primer byte de la pagina 1 de esa ranura
+C 0x403F una "A": se conforma con la primera letra de "AB"
+C 0x4041 dentro del cartucho... o de cualquier otro que haya en una ranura anterior
+C 0x4044 la siguiente subranura
+C 0x4046 hasta cuatro
+C 0x404A fuera la marca de ampliada
+C 0x404C y a la ranura siguiente
+C 0x4051 el primer byte de la pagina 1 de esa ranura
+C 0x4057 la misma comprobacion, sin subranuras
+C 0x405C ranura siguiente
+C 0x405D si se acaban las cuatro se queda dando vueltas
+C 0x4061 RDSLT deja las interrupciones cortadas
+C 0x4064 la pagina 2, a esa misma ranura
+C 0x406A y ENASLT tambien
+D 0x406C 0x4100 relleno_1 Relleno que no lee nadie: 00 y FF alternos, lo que habia en la memoria. Cada 25 bytes, un valor suelto que sube de tres en tres (BC, BF, C2...); sigue igual en 0x915F
+F 0x406C 25
+B 0x4100 ===== EL PROGRAMA =====
+L 0x4100 principal El programa
+C 0x4100 la pila, en lo mas alto; el juego no vuelve a la BIOS
+C 0x4103 opcion 1 mientras no se elija otra
+C 0x4105 la opcion elegida, de 1 a 10
+C 0x4108 la pantalla
+C 0x410C H.TIMI: la BIOS pasa por aqui en cada cuadro
+C 0x410F un jp
+C 0x4112 a la rutina del sonido
+C 0x4115 la direccion, en dos bytes
+L 0x4119 presentacion_otra_vez
+C 0x4119 la presentacion; vuelve con la opcion en A
+C 0x411C la opcion, de 1 a 10
+L 0x411F partida_nueva
+C 0x411F no hay ninguna jugada que deshacer
+C 0x4120 para deshacer: a donde movio el jugador
+C 0x4123 para deshacer: a donde movio el ordenador
+C 0x4126 jugadas hechas entre los dos (hasta 100)
+C 0x4129 la jugada 1
+C 0x412C el numero de jugada que se ensenia
+C 0x412F la mano, en el centro del tablero
+C 0x4132 fila y columna de la mano
+C 0x4135 las piezas en su sitio
+C 0x4138 todo a la pantalla
+C 0x413B la lista de jugadas se guarda aqui
+C 0x413F la opcion elegida, de 1 a 10
+C 0x4142 lo primero, la opcion
+C 0x4145 el libro de aperturas (0x63, se acabo)
+C 0x4148 lo segundo, el libro que ha salido
+C 0x414B y donde acaba la lista: 0xD004
+C 0x4156 la fase: 0, apertura
+C 0x4159 jugadas con contacto; a la quinta se acaba la apertura
+C 0x415E la columna donde esta la mano
+C 0x4161 la fila donde esta la mano
+C 0x4164 casilla 104: el rey en su sitio
+C 0x4166 la casilla del rey del jugador
+C 0x4169 casilla 16: el otro rey
+C 0x416B la casilla del rey del ordenador
+C 0x416E repeticion o demostracion?
+C 0x4174 2, repeticion
+C 0x4178 1, demostracion
+C 0x417E en la repeticion el ordenador no usa el libro
+C 0x4180 la fase: 0, apertura
+C 0x4183 la opcion elegida, de 1 a 10
+C 0x4186 de la 6 en adelante empieza el ordenador
+C 0x418B el numero de jugada que se ensenia
+C 0x418E el numero de jugada
+C 0x4191 sale el ordenador
+B 0x4194 ===== EL TURNO DEL JUGADOR =====
+L 0x4194 turno_jugador Le toca al jugador
+C 0x4194 tablero de pruebas = tablero de verdad
+C 0x4197 el numero de jugada que se ensenia
+C 0x419A el numero de jugada
+C 0x419D en la repeticion no se ensenia de quien es el turno
+C 0x41A4 tres letras de 16 lineas
+C 0x41A7 ancho y alto del dibujo
+C 0x41AA donde
+C 0x41AD el rotulo del jugador (0x86CE)
+C 0x41B0 en rojo claro
+C 0x41B2 las letras
+C 0x41B5 la mano, vacia
+C 0x41B6 la pieza que lleva la mano
+C 0x41B9 1 = la jugada ya esta empezada
+C 0x41BC los dibujos de la mano abierta
+C 0x41C8 que suelte antes la tecla de la jugada anterior
+C 0x41CB 0, partida; 1, demostracion; 2, repeticion
+C 0x41CE en la repeticion
+C 0x41D2 la mano fuera de la pantalla: Y = 209
+C 0x41DA el segundo sprite
+C 0x41E2 y el tercero
+L 0x41EA coge_o_suelta Espera a que apunte a una casilla y pulse
+C 0x41EA espera al jugador
+C 0x41ED la fila
+C 0x41EE la fila donde esta la mano
+C 0x41F1 la columna
+C 0x41F2 la columna donde esta la mano
+C 0x41F5 columna 10: la mesa del jugador, o una orden
+C 0x41F9 la fila donde esta la mano
+C 0x41FC fila 2: deshacer
+C 0x4201 fila 1: a empezar la repeticion
+C 0x4206 las demas, piezas de la mano
+C 0x4208 la columna donde esta la mano
+C 0x420C la fila donde esta la mano
+C 0x4210 el numero de casilla
+C 0x4213 la casilla de llegada
+C 0x4216 una casilla del tablero
+C 0x4219 la fila donde esta la mano
+C 0x421C 0xD5 a 0xDB: las siete clases de pieza de la mano
+C 0x421E la casilla de llegada
+C 0x4221 la fila donde esta la mano
+C 0x4224 filas 3 a 9: torre, alfil, oro, plata, caballo, lanza y peon
+C 0x4226 cuantas tiene en la mano
+C 0x4229 tiene alguna?
+C 0x422C no se puede: la mano vuelve a donde estaba
+C 0x422F la columna de donde salio la pieza
+C 0x4232 venia de la mesa?
+C 0x4236 el ruido
+C 0x4239 y a pedir otra
+C 0x423C la pieza que lleva la mano
+C 0x423F llevaba una pieza de la mano: hay que devolverla
+C 0x4242 la fila de donde salio la pieza
+C 0x4248 0xE430 + fila: las manos de prueba
+C 0x424C una mas
+C 0x424F la fila de donde salio la pieza
+C 0x4254 y su numero
+C 0x4259 la pieza que lleva la mano
+C 0x425D ya llevaba una: la jugada no vale
+C 0x425F coge la pieza
+C 0x4262 la columna donde esta la mano
+C 0x4265 la columna de donde salio la pieza
+C 0x4268 la fila donde esta la mano
+C 0x426B la fila de donde salio la pieza
+C 0x426E la casilla de llegada
+C 0x4271 la casilla de salida (de 0xD5 a 0xDB, de la mano)
+C 0x4274 el tablero de pruebas, para pintar sin la pieza cogida
+C 0x4277 los dibujos de la mano que lleva algo
+C 0x4283 la columna de donde salio la pieza
+C 0x4286 de la mesa o del tablero?
+C 0x428A la casilla de salida (de 0xD5 a 0xDB, de la mano)
+C 0x428D la pieza que ha cogido
+C 0x4290 la pieza que lleva la mano
+C 0x4294 su casilla se queda vacia en el tablero de pruebas
+C 0x4295 hasta que suelte
+C 0x4298 y a elegir el destino
+C 0x429B la fila de donde salio la pieza
+C 0x429E fila menos 1: el numero de la pieza
+C 0x429F la pieza que lleva la mano
+C 0x42A5 0xE431 + numero: las manos de prueba
+C 0x42A8 una menos
+C 0x42AC la fila de donde salio la pieza
+C 0x42B1 y su numero
+C 0x42B4 hasta que suelte
+C 0x42BA la casilla de llegada
+C 0x42BD que pieza del jugador hay ahi
+C 0x42C0 no hay pieza suya: es un destino
+C 0x42C3 1 a 15: pieza suya, la coge
+C 0x42C7 la pieza que lleva la mano
+C 0x42CB no llevaba nada
+C 0x42CE de entrada, la jugada vale
+C 0x42CF 1 = la jugada no vale
+C 0x42D2 se puede hacer?
+C 0x42D5 1 = la jugada no vale
+C 0x42D8 no se puede mover asi
+C 0x42DD si promociona
+C 0x42E0 la columna de donde salio la pieza
+C 0x42E3 las que salen de la mano no promocionan
+C 0x42E7 la fila de donde salio la pieza
+C 0x42EA sale de las tres filas de arriba?
+C 0x42EE la fila donde esta la mano
+C 0x42F1 o llega a ellas?
+C 0x42F5 que pieza es
+C 0x42F8 que pieza del jugador hay ahi
+C 0x42FB el oro no promociona
+C 0x42FF el rey tampoco
+C 0x4303 ni la que ya lo esta
+C 0x4307 caballo, lanza o peon
+C 0x430B la fila donde esta la mano
+C 0x430E en la primera fila no tendrian salida
+C 0x4313 el caballo
+C 0x4317 la fila donde esta la mano
+C 0x431A tampoco en la segunda
+C 0x431E las demas, que elija
+C 0x4323 obligatorio
+C 0x4325 si promociona
+C 0x4328 se guarda la jugada por si pide deshacerla
+C 0x432B para deshacer: a donde movio el jugador
+C 0x432F para deshacer: que se comio el jugador
+C 0x4332 para deshacer: que pieza solto el jugador
+C 0x4335 la casilla de salida (de 0xD5 a 0xDB, de la mano)
+C 0x4338 0x6D o mas: sale de la mano
+C 0x433D para deshacer: de donde movio el jugador
+C 0x4340 para deshacer: que pieza movio el jugador
+C 0x4345 la casilla de salida (de 0xD5 a 0xDB, de la mano)
+C 0x4348 para deshacer: de donde movio el jugador
+C 0x434B que pieza del jugador hay ahi
+C 0x434E para deshacer: que pieza movio el jugador
+C 0x4353 la fila de donde salio la pieza
+C 0x4356 el numero de clase
+C 0x4358 cuantas tiene en la mano
+C 0x435B la gasta
+C 0x435E la fila de donde salio la pieza
+C 0x4363 y pinta las que quedan
+C 0x4366 la casilla de llegada
+C 0x4369 que pieza del jugador hay ahi
+C 0x436C la fila de donde salio la pieza
+C 0x4370 la pieza, en su casilla
+C 0x4373 para deshacer: que pieza solto el jugador
+C 0x4376 la columna de donde salio la pieza
+C 0x437A la fila de donde salio la pieza
+C 0x437E la fila de donde salio la pieza
+C 0x4383 cuantas tiene en la mano
+C 0x4387 si le queda alguna igual
+C 0x438C se sigue viendo en la mesa
+C 0x4390 fila y columna que se quedan vacias
+C 0x4393 lo que hay que pintar alli
+C 0x439A si se ha comido algo
+C 0x439D la casilla de llegada
+C 0x43A0 que pieza del ordenador hay ahi
+C 0x43A3 18 o mas: era una promovida
+C 0x43A7 para deshacer: que se comio el jugador
+C 0x43AA vuelve a ser la pieza sin promocionar
+C 0x43AE 11 a 17: una sin promocionar
+C 0x43B0 menos de 11: la casilla estaba vacia
+C 0x43B2 para deshacer: que se comio el jugador
+C 0x43B5 la clase, de 0 a 6
+C 0x43B7 que clase de pieza se ha comido
+C 0x43BA cuantas tiene en la mano
+C 0x43BD una mas en la mano del jugador
+C 0x43C3 cuantas hay ya en la mano
+C 0x43C7 y fuera del tablero del ordenador
+C 0x43CB si se ha comido algo
+C 0x43CE la casilla de llegada
+C 0x43D1 que pieza del jugador hay ahi
+C 0x43D4 la casilla de salida (de 0xD5 a 0xDB, de la mano)
+C 0x43D7 la pieza que se mueve
+C 0x43DA si promociona
+C 0x43E8 promovida es la misma con 7 mas
+C 0x43EE la casilla de salida, vacia
+C 0x43F1 la columna de donde salio la pieza
+C 0x43F5 la fila de donde salio la pieza
+C 0x43FA fila y columna que se quedan vacias
+C 0x43FD lo que hay que pintar alli
+C 0x4400 si se ha comido algo
+C 0x4403 si se ha comido algo
+C 0x4407 que clase de pieza se ha comido
+C 0x440D cuantas hay ya en la mano
+C 0x4410 el numero de las que tiene
+C 0x4413 columna 10: la mesa del jugador
+C 0x4415 que clase de pieza se ha comido
+C 0x441C y la pieza, en su sitio de la mesa
+C 0x441F la columna donde esta la mano
+C 0x4423 la fila donde esta la mano
+C 0x442A fila y columna de llegada
+C 0x442D la pieza que hay que pintar
+C 0x4430 la casilla de llegada
+C 0x4433 que pieza del jugador hay ahi
+C 0x4436 si es el rey
+C 0x443A la casilla de llegada
+C 0x443D donde esta ahora
+C 0x4440 suena la pieza
+C 0x4443 lo que hay que pintar alli
+C 0x4446 fila y columna que se quedan vacias
+C 0x4449 borra de donde sale
+C 0x444C la pieza que hay que pintar
+C 0x444F fila y columna de llegada
+C 0x4452 y la pinta donde llega
+C 0x4455 una jugada mas
+C 0x4459 el numero de jugada que se ensenia
+C 0x445C el numero de jugada
+C 0x445F donde acaba la lista de jugadas
+C 0x4463 la casilla de salida (de 0xD5 a 0xDB, de la mano)
+C 0x4466 a la lista: de donde
+C 0x4469 la casilla de llegada
+C 0x446C a donde
+C 0x446F si promociona
+C 0x4472 y si promociona
+C 0x4475 tres bytes por jugada
+C 0x447B donde acaba la lista de jugadas
+C 0x447F en la repeticion
+C 0x4488 un rato para verla
+C 0x448B donde acaba la lista de jugadas
+C 0x448E era la ultima?
+C 0x4494 donde acaba lo grabado, la mitad alta
+C 0x449A pues se acaba la repeticion y se sigue jugando desde aqui
+C 0x449B 0, partida; 1, demostracion; 2, repeticion
+C 0x449E borra el rotulo
+C 0x44A8 y lo pinta
+C 0x44AB la mano, fuera
+C 0x44C3 jugadas hechas entre los dos (hasta 100)
+C 0x44C6 la cuenta se queda en 100
+C 0x44CC jugadas hechas entre los dos (hasta 100)
+C 0x44CF con 51 jugadas
+C 0x44D3 la fase: 0, apertura
+C 0x44D7 la fase sube, sin pasar de 2
+C 0x44DC jugadas hechas entre los dos (hasta 100)
+C 0x44DF con 71 jugadas
+C 0x44E3 la fase 3: solo cuenta que no es 0
+C 0x44E5 la fase: 0, apertura
+B 0x44E8 ===== EL TURNO DEL ORDENADOR =====
+L 0x44E8 turno_ordenador Le toca al ordenador
+C 0x44E8 borra el rotulo del jaque
+C 0x44FD todavia no hay mate
+C 0x4500 0, partida; 1, demostracion; 2, repeticion
+C 0x4503 en la repeticion no piensa: juega lo grabado
+C 0x4508 tres letras de 16 lineas
+C 0x450B ancho y alto del dibujo
+C 0x450E donde
+C 0x4511 el rotulo "COM" (0x867E)
+C 0x4514 en azul claro
+C 0x4516 las letras
+C 0x4519 sin interrupciones: mientras piensa no hay sonido ni cuenta de cuadros
+C 0x451A tablero de pruebas = tablero de verdad
+C 0x451D los mapas de ataques, desde cero
+C 0x4520 a donde llega el jugador
+C 0x4523 a donde llega el ordenador
+C 0x4526 tablero de verdad = tablero de pruebas
+C 0x4529 busca la mejor jugada
+C 0x452D la fase: 0, apertura
+C 0x4530 solo en la apertura
+C 0x4533 jugadas hechas entre los dos (hasta 100)
+C 0x4536 en las siete primeras jugadas
+C 0x453B la casilla de llegada
+C 0x453E el jugador ha movido a 0x3D (4e)
+C 0x4543 a 0x47 (5f)
+C 0x4548 o a 0x1E (2b, donde estaba el alfil): responde de memoria sin mirar nada
+C 0x454D el libro de aperturas (0x63, se acabo)
+C 0x4550 con el libro 10
+C 0x4554 la casilla de llegada
+C 0x4557 tambien si mueve a 0x45 (7f)
+C 0x455C la casilla de llegada
+C 0x455F un movimiento a 0x34 (2d)
+C 0x4563 la casilla de salida (de 0xD5 a 0xDB, de la mano)
+C 0x4566 desde 0x60 (2h): la torre ha subido por su columna
+C 0x456A el libro de aperturas (0x63, se acabo)
+C 0x456D con el libro 9
+C 0x4571 la fase: 0, apertura
+C 0x4575 respuesta de memoria
+C 0x4578 lo primero, lo que ya podia comerse antes de mover
+C 0x457B 0x28, el rey: el jugador lo ha dejado en jaque y pierde
+C 0x4580 el peligro que deja la mejor jugada
+C 0x4583 el rey propio: no tiene salida y pierde
+C 0x4588 la fase: 0, apertura
+C 0x458E hay algo en juego?
+C 0x4591 el peligro que ya habia antes de mover
+C 0x4594 el peligro de antes
+C 0x4595 la captura de la mejor
+C 0x4598 o la captura
+C 0x459D una jugada con contacto
+C 0x45A1 jugadas con contacto; a la quinta se acaba la apertura
+C 0x45A4 cinco
+C 0x45A8 y se acabo la apertura
+C 0x45AC amenaza
+C 0x45AF el peligro que ya habia antes de mover
+C 0x45B2 o peligro
+C 0x45B3 la captura de la mejor
+C 0x45B6 o captura
+C 0x45B7 la fase: 0, apertura
+C 0x45BA o ya no es la apertura
+C 0x45BB juega lo que ha pensado
+C 0x45BD si no hay nada en juego
+C 0x45C0 la amenaza de la mejor
+C 0x45C3 la suma de amenazas igual que la mayor
+C 0x45C4 de memoria
+C 0x45C6 si amenaza 8 o mas en total
+C 0x45C8 tambien lo que ha pensado
+C 0x45CC la jugada grabada: de donde
+C 0x45D0 de donde sale la mejor
+C 0x45D3 a donde
+C 0x45D5 la mejor jugada hasta ahora
+C 0x45D8 y si promociona
+C 0x45DA si la mejor promociona
+C 0x45DF la jugada elegida pasa a donde se ejecuta
+C 0x45E2 si promociona
+C 0x45E5 la mejor jugada hasta ahora
+C 0x45E8 a donde mueve el ordenador
+C 0x45EB de donde sale la mejor
+C 0x45EE de donde mueve el ordenador
+C 0x45F1 a donde mueve el ordenador
+C 0x45F4 columna y fila de llegada
+C 0x45F8 columna de llegada
+C 0x45FC fila de llegada
+C 0x45FF de donde mueve el ordenador
+C 0x4602 0xC8 y mas: sale de la mano
+C 0x4606 columna 255
+C 0x4608 columna de salida (0xFF, de la mano)
+C 0x460B de donde mueve el ordenador
+C 0x460E la clase, al reves: 1 el peon, 7 la torre
+C 0x4610 fila de salida, o que pieza de la mano
+C 0x4615 de donde mueve el ordenador
+C 0x4618 columna y fila de salida
+C 0x461C columna de salida (0xFF, de la mano)
+C 0x4620 fila de salida, o que pieza de la mano
+C 0x4625 la fase: 0, apertura
+C 0x4629 solo si sigue en la apertura
+C 0x462C el libro de aperturas (0x63, se acabo)
+C 0x462F se acabo el libro
+C 0x4633 pues se acabo la apertura
+C 0x4635 la fase: 0, apertura
+C 0x4638 y a decidir otra vez
+C 0x463B desde aqui, la jugada de verdad
+C 0x463E a donde mueve el ordenador
+C 0x4641 para deshacer: a donde movio el ordenador
+C 0x4645 para deshacer: que se comio el ordenador
+C 0x4648 para deshacer: que pieza solto el ordenador
+C 0x464B de donde mueve el ordenador
+C 0x464E de la mano o del tablero?
+C 0x4653 para deshacer: de donde movio el ordenador
+C 0x4656 para deshacer: que pieza movio el ordenador
+C 0x465B de donde mueve el ordenador
+C 0x465E para deshacer: de donde movio el ordenador
+C 0x4661 que pieza del ordenador hay ahi
+C 0x4664 para deshacer: que pieza movio el ordenador
+C 0x4667 columna de salida (0xFF, de la mano)
+C 0x466A de la mano?
+C 0x466E clase = 7 menos la de 0xE45F
+C 0x4670 fila de salida, o que pieza de la mano
+C 0x4674 cuantas tiene en la mano el ordenador
+C 0x4677 la gasta
+C 0x467B fila de salida, o que pieza de la mano
+C 0x4680 y pinta las que quedan
+C 0x4684 a donde mueve el ordenador
+C 0x4687 que pieza del ordenador hay ahi
+C 0x468A 0x18 menos la clase: el numero de la pieza
+C 0x468C fila de salida, o que pieza de la mano
+C 0x4693 la pieza, en su casilla
+C 0x4697 le queda alguna igual?
+C 0x469A fila de salida, o que pieza de la mano
+C 0x46A0 fila de salida, o que pieza de la mano
+C 0x46A3 la que se sigue viendo en la mesa
+C 0x46AD fila de salida, o que pieza de la mano
+C 0x46B4 fila y columna de donde sale
+C 0x46B7 lo que queda alli
+C 0x46BB la pieza como estaba
+C 0x46C1 para deshacer: que pieza solto el ordenador
+C 0x46C8 si se ha comido algo
+C 0x46CB a donde mueve el ordenador
+C 0x46CE que pieza del jugador hay ahi
+C 0x46D1 9 o mas: era una promovida
+C 0x46D5 para deshacer: que se comio el ordenador
+C 0x46D8 vuelve a ser la pieza sin promocionar
+C 0x46DC 2 a 8: una sin promocionar
+C 0x46DE menos: la casilla estaba vacia
+C 0x46E0 para deshacer: que se comio el ordenador
+C 0x46E3 la clase, de 0 a 6
+C 0x46E5 que clase de pieza se ha comido
+C 0x46E8 cuantas tiene en la mano el ordenador
+C 0x46EB una mas en la mano del ordenador
+C 0x46F1 cuantas hay ya en la mano
+C 0x46F5 y fuera del tablero del jugador
+C 0x46F9 si se ha comido algo
+C 0x46FC a donde mueve el ordenador
+C 0x46FF que pieza del ordenador hay ahi
+C 0x4702 de donde mueve el ordenador
+C 0x4705 la pieza que se mueve
+C 0x4708 si promociona
+C 0x4716 promovida es la misma con 7 mas
+C 0x471B columna de salida (0xFF, de la mano)
+C 0x471F fila de salida, o que pieza de la mano
+C 0x4723 fila y columna de donde sale
+C 0x4729 la pieza como estaba
+C 0x472D lo que queda alli
+C 0x4730 la casilla de salida, vacia
+C 0x4733 si se ha comido algo
+C 0x4736 si se ha comido algo
+C 0x473A que clase de pieza se ha comido
+C 0x4742 cuantas hay ya en la mano
+C 0x4745 el numero de las que tiene
+C 0x4748 columna 255: la mesa del ordenador
+C 0x474D que clase de pieza se ha comido
+C 0x4755 que clase de pieza se ha comido
+C 0x475A y la pieza, en su sitio de la mesa
+C 0x475D columna de llegada
+C 0x4761 fila de llegada
+C 0x4768 fila y columna de llegada
+C 0x476B la pieza como queda
+C 0x4771 si es el rey
+C 0x4775 a donde mueve el ordenador
+C 0x4778 donde esta ahora
+C 0x477B jugadas hechas entre los dos (hasta 100)
+C 0x477E la cuenta se queda en 100
+C 0x4784 jugadas hechas entre los dos (hasta 100)
+C 0x4787 el numero de jugada que se ensenia
+C 0x478B el numero de jugada que se ensenia
+C 0x478E donde acaba la lista de jugadas
+C 0x4792 de donde mueve el ordenador
+C 0x4795 a la lista: de donde
+C 0x4798 a donde mueve el ordenador
+C 0x479B a donde
+C 0x479E si promociona
+C 0x47A1 y si promociona
+C 0x47A4 tres bytes por jugada
+C 0x47AA donde acaba la lista de jugadas
+C 0x47AE la ensenia parpadeando
+C 0x47B1 otra vez los ataques, con la jugada hecha
+C 0x47B2 tablero de pruebas = tablero de verdad
+C 0x47B5 mapas de ataques, a cero
+C 0x47B8 a donde llega el jugador
+C 0x47BB a donde llega el ordenador
+C 0x47BE mide amenazas y peligros
+C 0x47C2 AMENAZA: la pieza mas cara que puede comer despues
+C 0x47C5 si no amenaza al rey, le toca al jugador
+C 0x47CA 1 = es mate
+C 0x47CD y si es mate, se acabo
+C 0x47D1 suena el aviso
+C 0x47D4 cuatro letras de 16 lineas
+C 0x47D7 ancho y alto del dibujo
+C 0x47DA donde
+C 0x47DD el rotulo del jaque (0x911E)
+C 0x47E0 en verde
+C 0x47E2 las letras
+C 0x47E5 le toca al jugador
+L 0x47E8 resto_sonido Nadie salta aqui: suena la melodia de 0x7618 y vuelve a la presentacion
+C 0x47E8 la melodia que no suena nunca
+L 0x47EE devuelve_pieza Si hay una pieza cogida, la mano la lleva a su sitio
+C 0x47EE la mano va hasta alli
+C 0x47F1 la columna de donde salio la pieza
+C 0x47F4 venia de la mesa?
+C 0x47F9 la pieza que lleva la mano
+C 0x47FD la pieza que lleva la mano
+C 0x4800 y llevaba algo?
+C 0x4803 la fila de donde salio la pieza
+C 0x480C una mas
+C 0x4810 la fila de donde salio la pieza
+C 0x4815 y su numero
+B 0x481A ===== DESHACER =====
+L 0x481A deshacer F1: quita las dos ultimas jugadas, la del ordenador y la del jugador
+C 0x481A el sonido de deshacer
+C 0x481D la pieza que lleva la mano
+C 0x4820 si llevaba una pieza cogida
+C 0x4821 suelta la pieza que tenia cogida
+C 0x4824 para deshacer: a donde movio el jugador
+C 0x4828 no hay nada que deshacer: solo se puede una vez
+C 0x482B para deshacer: de donde movio el ordenador
+C 0x482E que pieza del ordenador hay ahi
+C 0x4831 primero, la del ordenador
+C 0x4834 que pieza del ordenador hay ahi
+C 0x483B para deshacer: que se comio el ordenador
+C 0x483E se habia comido algo?
+C 0x4841 para deshacer: que pieza solto el ordenador
+C 0x4844 o era de la mano?
+C 0x4848 ni una cosa ni otra: la pieza, donde estaba
+C 0x484E tablero de pruebas = tablero de verdad
+C 0x4851 para deshacer: a donde movio el ordenador
+C 0x4854 saca su columna (L) y su fila (H)
+C 0x485A la pinta
+C 0x485D para deshacer: de donde movio el ordenador
+C 0x4860 saca su columna (L) y su fila (H)
+C 0x4866 la pinta
+C 0x486C la pieza, donde estaba
+C 0x4872 para deshacer: a donde movio el ordenador
+C 0x4875 que pieza del jugador hay ahi
+C 0x4878 para deshacer: que se comio el ordenador
+C 0x487B la comida vuelve a su casilla
+C 0x487C era una promovida?
+C 0x4880 su clase sin promocionar
+C 0x4882 que clase de pieza era
+C 0x4887 cuantas tiene en la mano el ordenador
+C 0x488A el ordenador la pierde
+C 0x488C tablero de pruebas = tablero de verdad
+C 0x4892 que clase de pieza era
+C 0x489D pinta las que quedan
+C 0x48A4 si no queda ninguna, borra la pieza de la mesa
+C 0x48A7 que clase de pieza era
+C 0x48AF la pinta
+C 0x48B2 para deshacer: a donde movio el ordenador
+C 0x48B5 saca su columna (L) y su fila (H)
+C 0x48B9 para deshacer: a donde movio el ordenador
+C 0x48BC que pieza del jugador hay ahi
+C 0x48C0 la pinta
+C 0x48C3 para deshacer: de donde movio el ordenador
+C 0x48C6 saca su columna (L) y su fila (H)
+C 0x48CC la pinta
+C 0x48D1 para deshacer: que pieza solto el ordenador
+C 0x48D4 su clase
+C 0x48D6 cuantas tiene en la mano el ordenador
+C 0x48D9 vuelve a la mano del ordenador
+C 0x48DB tablero de pruebas = tablero de verdad
+C 0x48E1 para deshacer: que pieza solto el ordenador
+C 0x48EB y el numero de las que quedan
+C 0x48F1 para deshacer: que pieza solto el ordenador
+C 0x48F4 la pinta
+C 0x48F7 para deshacer: a donde movio el ordenador
+C 0x48FA saca su columna (L) y su fila (H)
+C 0x4900 la pinta
+C 0x4903 ahora la del jugador
+C 0x4906 que pieza del jugador hay ahi
+C 0x4909 para deshacer: de donde movio el jugador
+C 0x490C que pieza del jugador hay ahi
+C 0x4910 la casilla a la que fue, vacia
+C 0x4913 para deshacer: que se comio el jugador
+C 0x4916 se habia comido algo?
+C 0x4919 para deshacer: que pieza solto el jugador
+C 0x491C o era de la mano?
+C 0x4920 para deshacer: que pieza movio el jugador
+C 0x4923 la pieza, donde estaba
+C 0x4926 tablero de pruebas = tablero de verdad
+C 0x4929 para deshacer: a donde movio el jugador
+C 0x492C saca su columna (L) y su fila (H)
+C 0x4932 la pinta
+C 0x4935 para deshacer: de donde movio el jugador
+C 0x4938 saca su columna (L) y su fila (H)
+C 0x493E la pinta
+C 0x4944 para deshacer: que pieza movio el jugador
+C 0x494A para deshacer: a donde movio el jugador
+C 0x494D que pieza del ordenador hay ahi
+C 0x4950 para deshacer: que se comio el jugador
+C 0x4953 la comida vuelve a su casilla
+C 0x4954 para deshacer: que se comio el jugador
+C 0x4957 sin los 15 de las piezas del ordenador
+C 0x4959 era una promovida?
+C 0x495D su clase sin promocionar
+C 0x495F que clase de pieza era
+C 0x4964 cuantas tiene en la mano
+C 0x4967 el jugador la pierde
+C 0x4969 tablero de pruebas = tablero de verdad
+C 0x496F que clase de pieza era
+C 0x4977 pinta las que quedan
+C 0x497E si no queda ninguna, borra la pieza de la mesa
+C 0x4981 que clase de pieza era
+C 0x4987 la pinta
+C 0x498A para deshacer: a donde movio el jugador
+C 0x498D saca su columna (L) y su fila (H)
+C 0x4991 para deshacer: a donde movio el jugador
+C 0x4994 que pieza del ordenador hay ahi
+C 0x4998 la pinta
+C 0x499B para deshacer: de donde movio el jugador
+C 0x499E saca su columna (L) y su fila (H)
+C 0x49A4 la pinta
+C 0x49A9 para deshacer: que pieza solto el jugador
+C 0x49AC su clase
+C 0x49AE cuantas tiene en la mano
+C 0x49B1 vuelve a la mano del jugador
+C 0x49B3 tablero de pruebas = tablero de verdad
+C 0x49B9 para deshacer: que pieza solto el jugador
+C 0x49C0 y el numero de las que quedan
+C 0x49C6 para deshacer: que pieza solto el jugador
+C 0x49C9 la pinta
+C 0x49CC para deshacer: a donde movio el jugador
+C 0x49CF saca su columna (L) y su fila (H)
+C 0x49D5 la pinta
+C 0x49D8 para deshacer: que pieza movio el jugador
+C 0x49DB si lo que movio era el rey
+C 0x49DF para deshacer: de donde movio el jugador
+C 0x49E2 vuelve a estar aqui
+C 0x49E5 para deshacer: que pieza movio el ordenador
+C 0x49E8 y si era el del ordenador
+C 0x49EC para deshacer: de donde movio el ordenador
+C 0x49EF tambien
+C 0x49F2 dos jugadas menos
+C 0x49F7 el numero de jugada que se ensenia
+C 0x49FC y el numero que se ve
+C 0x49FF tablero de pruebas = tablero de verdad
+C 0x4A02 mapas de ataques, a cero
+C 0x4A05 a donde llega el jugador
+C 0x4A08 a donde llega el ordenador
+C 0x4A0B tablero de verdad = tablero de pruebas
+C 0x4A0E ya no se puede deshacer otra vez
+C 0x4A0F para deshacer: a donde movio el jugador
+C 0x4A12 para deshacer: a donde movio el ordenador
+C 0x4A15 las jugadas del libro que se hicieron despues de esta
+C 0x4A19 las 40 marcas
+C 0x4A21 llevan el numero de la jugada en que se hicieron
+C 0x4A25 se pueden volver a jugar
+C 0x4A29 donde acaba la lista de jugadas
+C 0x4A2D la lista pierde dos jugadas: seis bytes
+C 0x4A39 donde acaba la lista de jugadas
+C 0x4A3D la mano, al centro
+C 0x4A40 fila y columna de la mano
+C 0x4A45 la columna donde esta la mano
+C 0x4A48 la fila donde esta la mano
+C 0x4A4B borra el rotulo del jaque
+C 0x4A5F hasta que suelte
+L 0x4A65 fin_ganado El ordenador no tiene jugada que salve al rey: gana el jugador
+C 0x4A67 ensenia quien ha ganado
+C 0x4A6A 0, partida; 1, demostracion; 2, repeticion
+C 0x4A6D si estaba repitiendo, otra vez el mismo tablero
+C 0x4A72 si no, a la presentacion
+L 0x4A75 fin_perdido El rey del jugador se puede comer, o es mate: gana el ordenador
+B 0x4A78 ===== UTILES DEL TABLERO =====
+L 0x4A78 columna_y_fila De casilla (A) a columna en L y fila en H: divide entre 11
+C 0x4A7B el tablero tiene 11 casillas por fila, con el borde
+C 0x4A7D divide
+L 0x4A81 mano_jugador HL y A: cuantas piezas de la clase A tiene en la mano el jugador
+C 0x4A84 las piezas en la mano del jugador
+L 0x4A8A casilla_jugador HL y A: que pieza suya hay en la casilla A
+C 0x4A8D el tablero del jugador
+L 0x4A93 casilla_jugador_ix Lo mismo, con IX
+C 0x4A96 el tablero del jugador
+L 0x4AA0 mano_jugador_iy Lo mismo que 0x4A81, con IY
+C 0x4AA3 las piezas en la mano del jugador
+L 0x4AAD casilla_ordenador_ix IX y A: que pieza del ordenador hay en la casilla A
+C 0x4AB0 el tablero del ordenador
+L 0x4ABA casilla_jugador_iy Lo mismo que 0x4A8A, con IY
+C 0x4ABD el tablero del jugador
+L 0x4AC7 casilla_ordenador HL y A: que pieza del ordenador hay en la casilla A
+C 0x4ACA el tablero del ordenador
+L 0x4AD0 mano_ordenador HL y A: cuantas de la clase A tiene en la mano el ordenador
+C 0x4AD3 las piezas en la mano del ordenador
+L 0x4AD9 mano_ordenador_iy Lo mismo, con IY
+C 0x4ADC las piezas en la mano del ordenador
+L 0x4AE6 casilla_ordenador_iy Lo mismo que 0x4AC7, con IY
+C 0x4AE9 el tablero del ordenador
+L 0x4AF3 prueba_jugador HL y A: pieza del jugador en la casilla A del tablero de pruebas
+C 0x4AF6 el tablero de pruebas del jugador
+L 0x4AFC prueba_ordenador_ix IX y A: pieza del ordenador en el tablero de pruebas
+C 0x4AFF el tablero de pruebas del ordenador
+L 0x4B09 valor_de_captura A = lo que vale comerse la pieza A (tabla 0x8186)
+L 0x4B16 valor_del_jugador A = valor de una pieza del jugador amenazada (tabla 0x8196)
+L 0x4B1F valor_del_ordenador A = valor de una pieza del ordenador amenazada (tabla 0x81B6)
+L 0x4B28 valor_del_atacante A = lo que arriesga el jugador con la pieza que ataca (tabla 0x81A6)
+L 0x4B31 ataques_jugador HL y A: cuantas piezas del jugador llegan a la casilla A
+C 0x4B34 cuantas piezas del jugador llegan a cada casilla
+L 0x4B3A prueba_ordenador HL y A: pieza del ordenador en el tablero de pruebas
+C 0x4B3D el tablero de pruebas del ordenador
+L 0x4B43 ataques_ordenador HL y A: cuantas piezas del ordenador llegan a la casilla A
+C 0x4B46 cuantas piezas del ordenador llegan a cada casilla
+B 0x4B4C ===== PREPARAR LA PARTIDA =====
+L 0x4B4C monta_tablero Coloca las 40 piezas y quita las de la ventaja
+C 0x4B4C el tablero del jugador
+C 0x4B52 los dos tableros y las manos, a cero
+C 0x4B59 el tablero del jugador
+C 0x4B5F once casillas de borde
+C 0x4B62 0x63: fuera del tablero
+C 0x4B67 el borde de cada fila, repetido
+C 0x4B72 y la fila de borde de abajo
+C 0x4B7D el del ordenador, igual
+C 0x4B80 el tablero del ordenador
+C 0x4B88 las tres filas del jugador
+C 0x4B93 y las del ordenador
+C 0x4B9F la fase: 0, apertura
+C 0x4BA2 jugadas con contacto; a la quinta se acaba la apertura
+C 0x4BA5 las ventajas quitan piezas del tablero del jugador (IX)
+C 0x4BA9 o del ordenador (IY)
+C 0x4BAE el libro de aperturas (0x63, se acabo)
+C 0x4BB1 la opcion elegida, de 1 a 10
+C 0x4BB4 opcion 1: iguales, empieza el jugador
+C 0x4BB8 2: el jugador, sin alfil
+C 0x4BBB 3: sin torre
+C 0x4BBE 4: sin torre ni alfil
+C 0x4BC1 5: tampoco lanzas ni caballos
+C 0x4BC5 6: iguales, empieza el ordenador
+C 0x4BC9 7: el ordenador, sin alfil
+C 0x4BCC 8: sin torre
+C 0x4BCF 9: sin torre ni alfil
+C 0x4BD2 10: tampoco lanzas ni caballos
+C 0x4BD8 su libro de aperturas
+C 0x4BDA el libro de aperturas (0x63, se acabo)
+C 0x4BDE fuera el alfil
+C 0x4BE3 su libro
+C 0x4BE5 el libro de aperturas (0x63, se acabo)
+C 0x4BE9 fuera la torre
+C 0x4BEE su libro
+C 0x4BF0 el libro de aperturas (0x63, se acabo)
+C 0x4BF4 fuera el alfil
+C 0x4BF7 y la torre
+C 0x4BFC su libro
+C 0x4BFE el libro de aperturas (0x63, se acabo)
+C 0x4C02 una lanza
+C 0x4C05 un caballo
+C 0x4C08 el otro caballo
+C 0x4C0B la otra lanza
+C 0x4C0E el alfil
+C 0x4C11 y la torre
+C 0x4C16 su libro
+C 0x4C18 el libro de aperturas (0x63, se acabo)
+C 0x4C1C fuera el alfil
+C 0x4C21 su libro
+C 0x4C23 el libro de aperturas (0x63, se acabo)
+C 0x4C27 fuera la torre
+C 0x4C2C su libro
+C 0x4C2E el libro de aperturas (0x63, se acabo)
+C 0x4C32 fuera la torre
+C 0x4C35 y el alfil
+C 0x4C3A su libro
+C 0x4C3C el libro de aperturas (0x63, se acabo)
+C 0x4C40 una lanza
+C 0x4C43 un caballo
+C 0x4C46 el otro caballo
+C 0x4C49 la otra lanza
+C 0x4C4C la torre
+C 0x4C4F y el alfil
+C 0x4C54 el rey del jugador, en la casilla 104
+C 0x4C56 la casilla del rey del jugador
+C 0x4C59 y el otro, en la 16
+C 0x4C5B la casilla del rey del ordenador
+C 0x4C5E con que libro empieza
+C 0x4C61 abre ese libro
+L 0x4C65 elige_apertura Sin ventaja, sortea uno de tres libros de aperturas (0, 9 o 10)
+C 0x4C65 0, partida; 1, demostracion; 2, repeticion
+C 0x4C68 en la repeticion no se sortea
+C 0x4C6C el libro de aperturas (0x63, se acabo)
+C 0x4C70 con ventaja, el libro ya esta decidido
+C 0x4C71 el unico azar de todo el juego
+C 0x4C77 resto de dividir entre tres
+C 0x4C79 divide
+C 0x4C7D 0: el libro 0
+C 0x4C80 1: el libro 9
+C 0x4C84 2: el libro 10
+C 0x4C88 el que se grabo con la partida
+C 0x4C8F el libro de aperturas (0x63, se acabo)
+B 0x4C93 ===== PINTAR EL TABLERO =====
+L 0x4C93 pinta_tablero Borra la pantalla y pinta el tablero, las mesas y las piezas
+C 0x4C96 los dibujos de toda la pantalla, a cero
+C 0x4CA0 y los colores
+C 0x4CAA la orilla de arriba del tablero
+C 0x4CB4 y lo pinta
+C 0x4CB7 las cinco filas de abajo: canto, sombra, "SYSTEM SOFT" y los rotulos
+C 0x4CC1 y lo pinta
+C 0x4CC4 la mesa del ordenador
+C 0x4CCC lo rellena
+C 0x4CCF la mesa del jugador
+C 0x4CD7 lo rellena
+C 0x4CDA el canto de la mesa del ordenador
+C 0x4CE2 lo rellena
+C 0x4CE5 la sombra de la mesa del ordenador
+C 0x4CED lo rellena
+C 0x4CF0 la sombra de la del jugador
+C 0x4CF8 lo rellena
+C 0x4CFB el logotipo de PONYCA
+C 0x4D05 y lo pinta
+C 0x4D08 tablero de pruebas = tablero de verdad
+C 0x4D0B la casilla 12, la primera de verdad
+C 0x4D13 fila 1, columna 1
+C 0x4D16 nueve filas
+C 0x4D19 de nueve casillas
+C 0x4D24 la pieza, sea de quien sea
+C 0x4D27 la pinta
+C 0x4D3C otra fila
+C 0x4D46 0, partida; 1, demostracion; 2, repeticion
+C 0x4D49 si es la repeticion
+C 0x4D4B con su rotulo
+L 0x4D52 rotulo_repeticion El rotulo de la repeticion
+C 0x4D52 dos filas de once baldosas
+C 0x4D5C el rotulo
+L 0x4D60 pinta_mapa Un rectangulo de baldosas: IX el mapa, H y L fila y columna, B y C alto y ancho
+C 0x4D6A una baldosa
+L 0x4D7C rellena_baldosa Un rectangulo con la misma baldosa (A)
+C 0x4D82 una baldosa
+B 0x4D91 ===== LA MANO DEL JUGADOR =====
+L 0x4D91 mueve_mano La mano por el tablero hasta que se pulsa. Devuelve fila en L y columna en H; columna 10, la mesa o una orden
+C 0x4D91 0, partida; 1, demostracion; 2, repeticion
+C 0x4D94 en la repeticion no se mueve la mano
+C 0x4D9A la ultima direccion
+C 0x4D9D fila y columna de la mano
+C 0x4DA0 la pieza que lleva la mano
+C 0x4DA3 la mano, a su nueva casilla
+C 0x4DA6 que tecla de ordenes hay apretada
+C 0x4DA9 F1: deshacer
+C 0x4DAE F3: grabar en cinta
+C 0x4DB3 F4: cargar de la cinta
+C 0x4DB8 F5: repetir la partida
+C 0x4DBD algun boton?
+C 0x4DC1 boton: ha elegido esta casilla
+C 0x4DC3 hacia donde empuja
+C 0x4DC6 la ultima direccion
+C 0x4DC9 mientras no cambie la direccion no se mueve: hay que soltar
+C 0x4DCD arriba
+C 0x4DD1 derecha
+C 0x4DD5 abajo
+C 0x4DD9 izquierda; las diagonales no hacen nada
+C 0x4DDF fila y columna de la mano
+C 0x4DE3 fila y columna de la mano
+C 0x4DE7 ya esta en la fila 1
+C 0x4DEC en la mesa no se pasa de la fila 3
+C 0x4DF0 repone la casilla que deja
+C 0x4DF3 una fila menos
+C 0x4DF6 fila y columna de la mano
+C 0x4DFA ya esta en la 9
+C 0x4DFF repone la casilla que deja
+C 0x4E02 una fila mas
+C 0x4E05 fila y columna de la mano
+C 0x4E09 ya esta en la mesa
+C 0x4E0E del tablero a la mesa
+C 0x4E12 repone la casilla que deja
+C 0x4E15 una columna mas
+C 0x4E18 fila y columna de la mano
+C 0x4E1C ya esta en la columna 1
+C 0x4E21 repone la casilla que deja
+C 0x4E24 una columna menos
+C 0x4E28 la mesa empieza en la fila 3
+C 0x4E30 en la mesa
+C 0x4E37 fila y columna de la mano
+C 0x4E3A la pieza que lleva la mano
+C 0x4E3D la mano, a su nueva casilla
+C 0x4E43 fila 2 de la mesa: quiere decir deshacer
+C 0x4E47 a la cinta
+C 0x4E4D de la cinta
+C 0x4E50 en modo repeticion
+C 0x4E53 fila 1 de la mesa: quiere decir repetir
+C 0x4E57 en la repeticion
+C 0x4E5A donde acaba lo grabado
+C 0x4E5D queda algo grabado?
+C 0x4E60 donde acaba lo grabado, la mitad alta
+C 0x4E66 no: se acaba y sigue jugando el que mira
+C 0x4E67 0, partida; 1, demostracion; 2, repeticion
+C 0x4E6A borra el rotulo del jaque
+C 0x4E7E y el de la repeticion
+C 0x4E88 y lo pinta
+C 0x4E8E 1 = repeticion seguida, sin esperar
+C 0x4E91 seguida, sin esperar?
+C 0x4E94 1 = la jugada ya esta empezada
+C 0x4E97 o ya habia empezado esta jugada?
+C 0x4E9A que tecla de ordenes hay apretada
+C 0x4E9D boton: una jugada
+C 0x4EA1 RETURN: deja de repetir y se sigue jugando desde aqui
+C 0x4EA5 ESC: todas seguidas
+C 0x4EAB 1 = repeticion seguida, sin esperar
+C 0x4EAE coge y suelta son dos pasos de la misma jugada
+C 0x4EB0 1 = la jugada ya esta empezada
+C 0x4EB3 la jugada grabada
+C 0x4EB6 la pieza que lleva la mano
+C 0x4EBC lleva la pieza: ahora toca el destino
+C 0x4EBE de la mano?
+C 0x4EC2 columna 10
+C 0x4EC4 y la fila de esa pieza
+C 0x4ECA un momento
+C 0x4ECF saca su columna (L) y su fila (H)
+C 0x4ED4 fila en L, columna en H
+C 0x4ED8 un momento
+L 0x4EDD lee_palanca Direccion de los mandos 2 y 1 y del teclado
+C 0x4EDD mandos 2 y 1, y el teclado
+C 0x4EE7 el primero que diga algo
+L 0x4EEB lee_boton Cualquiera de los cuatro botones o la barra
+C 0x4EEB cuatro botones y la barra
+L 0x4EF9 lee_ordenes F1 1, F5 2, F3 3, F4 4, boton 5, RETURN 6, ESC 7; 0, nada
+C 0x4EF9 fila 6 del teclado
+C 0x4EFE F1
+C 0x4F02 F3
+C 0x4F06 fila 7
+C 0x4F0B F4
+C 0x4F0F F5
+C 0x4F13 ESC
+C 0x4F17 RETURN
+C 0x4F1B algun boton?
+L 0x4F38 espera_soltar Hasta que no haya nada apretado
+C 0x4F38 algun boton?
+C 0x4F3E hacia donde empuja
+L 0x4F45 pon_mano Los tres sprites de la mano sobre la fila L y la columna H, con la pieza cogida debajo
+C 0x4F46 dieciseis puntos por columna
+C 0x4F4E mas 44
+C 0x4F50 en la columna 10
+C 0x4F54 dieciseis mas: la mesa esta separada
+C 0x4F58 dieciseis puntos por fila
+C 0x4F60 menos 4
+C 0x4F7E el segundo sprite, debajo
+C 0x4F8E 0, partida; 1, demostracion; 2, repeticion
+C 0x4F95 la pieza que lleva la mano
+C 0x4F99 no lleva nada: ya esta
+C 0x4F9A fila y columna de la mano
+C 0x4F9E la columna de la mano
+C 0x4FA2 la pieza que lleva la mano
+C 0x4FA5 la pieza que lleva, en la casilla de la mano
+L 0x4FA9 repone_casilla Vuelve a pintar lo que habia en la casilla que deja la mano con una pieza
+C 0x4FA9 0, partida; 1, demostracion; 2, repeticion
+C 0x4FAF la pieza que lleva la mano
+C 0x4FB4 fila y columna de la mano
+C 0x4FB9 en la mesa
+C 0x4FBD el numero de casilla
+C 0x4FC1 pieza del jugador en el tablero de pruebas
+C 0x4FC6 pieza del ordenador en el tablero de pruebas
+C 0x4FC9 la pieza que hubiera, de quien fuera
+C 0x4FCB fila y columna de la mano
+C 0x4FCF la columna de la mano
+C 0x4FD4 la pinta
+C 0x4FD7 fila y columna de la mano
+C 0x4FDD 0xE430 + fila: cuantas hay
+C 0x4FE5 el numero de la pieza
+L 0x4FEC lleva_la_mano La mano va sola, casilla a casilla, hasta 0xE445 y 0xE442
+C 0x4FEC 0, partida; 1, demostracion; 2, repeticion
+C 0x4FF2 la pieza que lleva la mano
+C 0x4FF7 primero, la fila
+C 0x4FFA la fila de donde salio la pieza
+C 0x5005 repone la casilla que deja
+C 0x5008 una fila mas
+C 0x5009 fila y columna de la mano
+C 0x500C la pieza que lleva la mano
+C 0x500F la mano, a su nueva casilla
+C 0x5012 dos ratos por casilla
+C 0x5014 un momento
+C 0x5021 repone la casilla que deja
+C 0x5024 una fila menos
+C 0x5025 fila y columna de la mano
+C 0x5028 la pieza que lleva la mano
+C 0x502B la mano, a su nueva casilla
+C 0x5030 un momento
+C 0x5036 la columna de la mano
+C 0x5039 luego, la columna
+C 0x5043 repone la casilla que deja
+C 0x5046 una columna mas
+C 0x5047 fila y columna de la mano
+C 0x504A la pieza que lleva la mano
+C 0x504D la mano, a su nueva casilla
+C 0x5052 un momento
+C 0x505E repone la casilla que deja
+C 0x5061 una columna menos
+C 0x5062 fila y columna de la mano
+C 0x5065 la pieza que lleva la mano
+C 0x5068 la mano, a su nueva casilla
+C 0x506D un momento
+B 0x5074 ===== PINTAR PIEZAS Y NUMEROS =====
+B 0x5074 Cada pieza son tres columnas de dos baldosas; la primera y la ultima las comparte con sus vecinas, asi que dependen de lo que haya al lado.
+L 0x5074 pinta_pieza La pieza A en la fila H y la columna L (10, mesa del jugador; 255, la del ordenador), con sus juntas
+C 0x5076 la pieza que se pinta
+C 0x5079 su columna
+C 0x507D 255: la mesa del ordenador
+C 0x5081 la pieza que se pinta
+C 0x5087 el numero de pieza que toca en esa fila
+C 0x508A la pieza del centro
+C 0x508D las juntas de esa mesa
+C 0x508F la junta de la izquierda
+C 0x5094 la junta de la derecha
+C 0x509A nada: la mesa lisa
+C 0x509C la junta de la izquierda
+C 0x509F la pieza del centro
+C 0x50A2 la junta de la derecha
+C 0x50A8 10: la mesa del jugador
+C 0x50AC la pieza que se pinta
+C 0x50B4 la pieza del centro
+C 0x50B7 las juntas de esa mesa
+C 0x50B9 la junta de la izquierda
+C 0x50BE la junta de la derecha
+C 0x50C4 una casilla del tablero: las juntas dependen de las vecinas
+C 0x50C8 su fila
+C 0x50CC el numero de casilla
+C 0x50CF la casilla de la izquierda
+C 0x50D1 pieza del jugador en el tablero de pruebas
+C 0x50D6 pieza del ordenador en el tablero de pruebas
+C 0x50D9 lo que haya, de quien sea
+C 0x50DA la vecina de la izquierda
+C 0x50DD la pieza que se pinta
+C 0x50E0 la de en medio
+C 0x50E3 su columna
+C 0x50E7 su fila
+C 0x50EB el numero de casilla
+C 0x50EE la casilla de la derecha
+C 0x50F0 pieza del jugador en el tablero de pruebas
+C 0x50F5 pieza del ordenador en el tablero de pruebas
+C 0x50F8 lo que haya, de quien sea
+C 0x50F9 la vecina de la derecha
+C 0x50FC la pieza que se pinta
+C 0x50FF la pieza del centro
+C 0x5102 su columna
+C 0x5105 en la columna 1, el borde del tablero
+C 0x5109 la pieza que se pinta
+C 0x510F vacia
+C 0x5111 la junta de la izquierda
+C 0x5117 del jugador?
+C 0x511B del jugador
+C 0x511D la junta de la izquierda
+C 0x5123 del ordenador
+C 0x5125 la junta de la izquierda
+C 0x512B la de en medio
+C 0x5131 la vecina de la izquierda
+C 0x5137 vacia al lado de vacia
+C 0x5139 la junta de la izquierda
+C 0x5143 vacia, con una del jugador a la izquierda
+C 0x5145 la junta de la izquierda
+C 0x514B vacia, con una del ordenador
+C 0x514D la junta de la izquierda
+C 0x5157 la vecina de la izquierda
+C 0x515D del jugador, con la izquierda vacia
+C 0x515F la junta de la izquierda
+C 0x5169 las dos del jugador
+C 0x516B la junta de la izquierda
+C 0x5171 del jugador, con una del ordenador a la izquierda
+C 0x5173 la junta de la izquierda
+C 0x5179 la vecina de la izquierda
+C 0x517F del ordenador, con la izquierda vacia
+C 0x5181 la junta de la izquierda
+C 0x518B del ordenador, con una del jugador a la izquierda
+C 0x518D la junta de la izquierda
+C 0x5193 las dos del ordenador
+C 0x5195 la junta de la izquierda
+C 0x519B su columna
+C 0x519E en la columna 9, el otro borde
+C 0x51A2 la pieza que se pinta
+C 0x51A8 vacia
+C 0x51AA la junta de la derecha
+C 0x51B4 del jugador
+C 0x51B6 la junta de la derecha
+C 0x51BC del ordenador
+C 0x51BE la junta de la derecha
+C 0x51C4 la de en medio
+C 0x51CA la vecina de la derecha
+C 0x51D0 vacia al lado de vacia
+C 0x51D2 la junta de la derecha
+C 0x51DC vacia, con una del jugador a la derecha
+C 0x51DE la junta de la derecha
+C 0x51E4 vacia, con una del ordenador
+C 0x51E6 la junta de la derecha
+C 0x51F0 la vecina de la derecha
+C 0x51F6 del jugador, con la derecha vacia
+C 0x51F8 la junta de la derecha
+C 0x5202 las dos del jugador
+C 0x5204 la junta de la derecha
+C 0x520A del jugador, con una del ordenador a la derecha
+C 0x520C la junta de la derecha
+C 0x5212 la vecina de la derecha
+C 0x5218 del ordenador, con la derecha vacia
+C 0x521A la junta de la derecha
+C 0x5224 del ordenador, con una del jugador a la derecha
+C 0x5226 la junta de la derecha
+C 0x522C las dos del ordenador
+C 0x522E la junta de la derecha
+C 0x5234 columna 4 de la pantalla
+C 0x5238 columna 28
+C 0x523C su columna
+C 0x5247 dos baldosas por casilla
+C 0x524C su fila
+C 0x524F dos filas por casilla
+C 0x5255 pares de baldosas: la de arriba y la de abajo
+C 0x5259 la junta de la izquierda
+C 0x5268 una baldosa
+C 0x5274 debajo
+C 0x527D la pieza del centro
+C 0x528C una baldosa
+C 0x5297 debajo
+C 0x52A1 la junta de la derecha
+C 0x52B0 una baldosa
+C 0x52BB debajo
+L 0x52C1 pinta_baldosa La baldosa A (dibujo 0x8246, colores 0x8B07) en la fila H y la columna L
+C 0x52C2 columna por ocho
+C 0x52CA ocho bytes por dibujo
+C 0x52CC por
+C 0x52D8 el dibujo
+C 0x52E1 que colores lleva
+C 0x52E8 ocho bytes por juego de colores
+C 0x52F1 la tabla de colores
+L 0x52FD pinta_contador El numero de jugada (HL), en tres cifras
+C 0x52FD entre cien
+C 0x52FF divide
+C 0x5305 el resto, entre diez
+C 0x5307 divide
+C 0x530B las unidades
+C 0x530F una cifra
+C 0x5312 las decenas
+C 0x5316 una cifra
+C 0x5319 las centenas
+C 0x531D una cifra
+C 0x5323 gris sobre negro
+L 0x5337 pinta_cifra La cifra A en DE
+C 0x5338 dieciseis bytes por cifra
+C 0x534B la mitad de arriba
+C 0x5355 y la de abajo
+L 0x5359 pregunta_promocion La ventana "promociona / no promociona"
+C 0x5359 0, partida; 1, demostracion; 2, repeticion
+C 0x535C en la repeticion no se pregunta
+C 0x5361 hasta que suelte
+C 0x5364 la mano, fuera
+C 0x537C de entrada, si
+C 0x537E si promociona
+C 0x5381 la ventana (0x8C8F): 5 x 4 baldosas
+C 0x538B y lo pinta
+C 0x538E el sprite 20, la flecha
+C 0x5391 en la linea de "si"
+C 0x5396 si hay algo sonando
+C 0x5399 que haya siempre algo sonando
+C 0x539A el pip de la espera
+C 0x539D algun boton?
+C 0x53A0 el boton confirma
+C 0x53A2 hacia donde empuja
+C 0x53A5 arriba
+C 0x53A9 abajo
+C 0x53AF borra la ventana
+C 0x53B5 con la baldosa vacia
+C 0x53B7 lo rellena
+C 0x53BD y la flecha, fuera
+C 0x53C3 promociona
+C 0x53C5 si promociona
+C 0x53CB la flecha, arriba
+C 0x53D2 no promociona
+C 0x53D3 si promociona
+C 0x53D9 la flecha, abajo
+L 0x53E0 ret_suelto Un ret al que no llega nadie
+L 0x53E1 promocion_grabada En la repeticion, la respuesta esta en la lista
+C 0x53E1 donde acaba la lista de jugadas
+C 0x53E4 el tercer byte de la jugada
+C 0x53E7 si promociona
+L 0x53EB cuantas_jugador El numero de piezas iguales (A) en la fila H de la mesa del jugador
+C 0x53EB la columna 30 de la pantalla
+C 0x53ED con una o ninguna no se pone numero
+C 0x53F1 donde va
+C 0x53F4 las cifras del jugador, del 2 al 10
+C 0x53FD la mitad de arriba
+C 0x5407 y la de abajo
+L 0x540B cuantas_ordenador Lo mismo en la mesa del ordenador, con las cifras del reves
+C 0x540B la columna 2
+C 0x5411 donde va
+C 0x5414 las del ordenador, del reves
+L 0x5419 prepara_numero A la direccion de pantalla y al dibujo de la cifra; de diez no pasa
+C 0x5419 dos filas por pieza
+C 0x541D diez como mucho
+C 0x5423 el primer dibujo es el 2
+C 0x5425 dieciseis bytes por cifra
+C 0x5434 todo blanco: el fondo de la mesa, sin numero
+B 0x5446 ===== LA DEMOSTRACION =====
+L 0x5446 demostracion La partida de muestra: 19 vueltas de dos jugadas (0x5528)
+C 0x5447 si alguien toca algo, se deja
+C 0x544A diecinueve vueltas
+C 0x544C diez bytes cada una
+C 0x5453 el numero de jugada que se ensenia
+C 0x5456 el numero de jugada
+C 0x545C ancho y alto del dibujo
+C 0x545F el turno, abajo
+C 0x5467 las letras
+C 0x546C un momento
+C 0x5473 la pieza que mueve el jugador
+C 0x5476 la pieza que lleva la mano
+C 0x5479 de que columna
+C 0x547C la columna de donde salio la pieza
+C 0x547F de que fila
+C 0x5482 la fila de donde salio la pieza
+C 0x5485 a que columna
+C 0x5488 la columna donde esta la mano
+C 0x548B y a que fila
+C 0x548E la fila donde esta la mano
+C 0x5491 la jugada de abajo
+C 0x5494 han tocado algo
+C 0x5497 han tocado: fuera
+C 0x549D un momento
+C 0x54A0 el numero de jugada que se ensenia
+C 0x54A4 el numero de jugada que se ensenia
+C 0x54A7 el numero de jugada
+C 0x54AD el turno, arriba
+C 0x54B8 las letras
+C 0x54BD un momento
+C 0x54C4 la pieza del ordenador
+C 0x54C7 la pieza como queda
+C 0x54CA la pieza como estaba
+C 0x54CE lo que queda alli
+C 0x54D1 de que columna
+C 0x54D4 fila y columna de donde sale
+C 0x54D7 columna de salida (0xFF, de la mano)
+C 0x54DA de que fila
+C 0x54DD la columna de donde sale
+C 0x54E0 fila de salida, o que pieza de la mano
+C 0x54E3 a que columna
+C 0x54E6 fila y columna de llegada
+C 0x54E9 y a que fila
+C 0x54EC la columna de llegada
+C 0x54EF la ensenia parpadeando
+C 0x54F2 han tocado algo
+C 0x54F5 han tocado: fuera
+C 0x54F9 fila y columna de llegada
+C 0x54FD la columna de llegada
+C 0x5501 el numero de casilla
+C 0x5504 pieza del ordenador en el tablero de pruebas
+C 0x5507 la pieza como queda
+C 0x550A la pieza, en su sitio del tablero de pruebas
+C 0x550B el numero de jugada que se ensenia
+C 0x550F el numero de jugada que se ensenia
+C 0x5514 la vuelta siguiente
+C 0x551E al final, casi un segundo quieta
+C 0x5520 un momento
+D 0x5528 0x55E6 jugadas_demostracion 19 vueltas de dos jugadas: pieza, columna y fila de salida, columna y fila de llegada. No juega el ordenador: es una partida escrita
+F 0x5528 5
+L 0x55E6 jugada_de_muestra Mueve la mano del jugador en la demostracion
+C 0x55E6 la mano abierta
+C 0x55F2 la pieza que lleva la mano
+C 0x55F7 la pieza que lleva la mano
+C 0x55FA hasta la pieza
+C 0x55FD el sonido de coger
+C 0x5600 la columna de donde salio la pieza
+C 0x5604 la fila de donde salio la pieza
+C 0x5608 el numero de casilla
+C 0x560B pieza del jugador en el tablero de pruebas
+C 0x560F fuera del tablero de pruebas
+C 0x5612 un momento
+C 0x5615 la mano que lleva algo
+C 0x5622 la pieza que lleva la mano
+C 0x5625 la columna donde esta la mano
+C 0x5628 la columna de donde salio la pieza
+C 0x562B la fila donde esta la mano
+C 0x562E la fila de donde salio la pieza
+C 0x5631 hasta el destino
+C 0x5634 el golpe de la pieza
+C 0x5637 la columna donde esta la mano
+C 0x563B la fila de donde salio la pieza
+C 0x563F el numero de casilla
+C 0x5642 pieza del jugador en el tablero de pruebas
+C 0x5645 la pieza que lleva la mano
+C 0x5648 la pieza, en su sitio
+C 0x564B un momento
+C 0x564E la mano, fuera
+L 0x5667 anima_ordenador La jugada del ordenador: parpadea tres veces donde estaba y tres donde llega
+C 0x5667 el sonido de coger
+C 0x566A tres veces
+C 0x566D la pieza como estaba
+C 0x5670 fila y columna de donde sale
+C 0x5673 se ve
+C 0x5678 un momento
+C 0x567B lo que queda alli
+C 0x567E fila y columna de donde sale
+C 0x5681 y no se ve
+C 0x5686 un momento
+C 0x568D (no se vuelve a mirar)
+C 0x5692 un momento
+C 0x5695 columna de salida (0xFF, de la mano)
+C 0x5698 si sale de la mano no hay casilla que vaciar
+C 0x569D fila de salida, o que pieza de la mano
+C 0x56A1 el numero de casilla
+C 0x56A4 pieza del ordenador en el tablero de pruebas
+C 0x56A7 la pieza que lleva la mano
+C 0x56AB fuera del tablero de pruebas
+C 0x56AE fila de salida, o que pieza de la mano
+C 0x56B1 el numero de pieza
+C 0x56B5 la pieza que lleva la mano
+C 0x56BB 0xE429 + numero: la mano del ordenador
+C 0x56BE una menos
+C 0x56C0 el golpe de la pieza
+C 0x56C3 tres veces en el destino
+C 0x56C6 la pieza como queda
+C 0x56C9 fila y columna de llegada
+C 0x56CC se ve
+C 0x56D1 un momento
+C 0x56D5 fila y columna de llegada
+C 0x56D8 y no se ve
+C 0x56DD un momento
+C 0x56E3 la pieza como queda
+C 0x56E6 fila y columna de llegada
+C 0x56E9 al final se queda
+C 0x56ED (no se vuelve a mirar)
+B 0x56F1 ===== CINTA Y REPETICION =====
+L 0x56F1 espera A veces 5000 vueltas de reloj
+C 0x56F2 5000 vueltas: cuatro centesimas de segundo
+L 0x56FF multiplica HL = H x E
+C 0x5702 ocho bits
+L 0x570B carga_cinta F4: carga una partida de la cinta
+C 0x570B guarda todo: se llama desde la mitad de la partida
+C 0x5713 "LOADING!"
+C 0x571D y lo pinta
+C 0x5720 arranca la cinta y busca la cabecera
+C 0x572C el primer byte tiene que ser 0xAB
+C 0x572E si no lo es, busca otra cabecera
+C 0x5736 los cuatro de delante: opcion
+C 0x573F libro
+C 0x5748 y donde acaba la lista
+C 0x5751 la mitad alta de donde acaba la lista
+C 0x5756 tiene que estar entre 0xD000 y 0xDFFF: es lo unico que comprueba
+C 0x575B las jugadas
+C 0x575E donde acaba la lista de jugadas
+C 0x5761 hasta donde diga
+C 0x5764 la mitad alta de donde acaba la lista
+C 0x5772 a la memoria
+C 0x577D borra el letrero
+C 0x5787 y lo pinta
+L 0x5793 graba_cinta F3: graba la partida en la cinta
+C 0x579B "SAVING!"
+C 0x57A5 y lo pinta
+C 0x57A8 si la lista no acaba entre 0xD000 y 0xDFFF, no la graba
+C 0x57B2 cabecera corta
+C 0x57B9 la marca, 0xAB
+C 0x57C1 desde el primer byte
+C 0x57CE hasta donde acaba la lista
+C 0x57D4 la mitad alta de donde acaba la lista
+C 0x57E1 borra el letrero
+C 0x57EB y lo pinta
+L 0x57F7 error_de_cinta "TAPE ERRO!" y espera un boton
+C 0x57FB "TAPE ERRO!"
+C 0x5805 y lo pinta
+C 0x5808 si hay algo sonando
+C 0x580C que haya siempre algo sonando
+C 0x580F algun boton?
+C 0x5813 hasta que se pulse
+C 0x5815 borra el letrero
+C 0x581F y lo pinta
+L 0x582B empieza_repeticion F5: vuelve a jugar desde el principio la lista de 0xD000
+C 0x582B el rotulo de la repeticion
+C 0x5835 el rotulo
+C 0x5838 en modo 2
+C 0x583A 0, partida; 1, demostracion; 2, repeticion
+C 0x583D con la opcion que se jugo
+C 0x5840 la opcion elegida, de 1 a 10
+C 0x5843 donde acaba lo grabado
+C 0x5846 donde acaba lo grabado
+C 0x584A 1 = repeticion seguida, sin esperar
+D 0x584E 0x5864 rotulo_repeticion_mapa Dos filas de once baldosas de 0x5914: "saigen moodo" (再現モード), modo repeticion
+F 0x584E 11
+D 0x5864 0x587A texto_loading Dos filas de once: "LOADING!"
+F 0x5864 11
+D 0x587A 0x5890 texto_saving "SAVING!"
+F 0x587A 11
+D 0x5890 0x58A6 texto_tape_error "TAPE ERRO!": le falta una R
+F 0x5890 11
+D 0x58A6 0x58BC rotulo_turno "no teban", el turno de; va detras de "anata" o "COM"
+F 0x58A6 11
+L 0x58BC pinta_rotulo_rep Como 0x4D60, con las once baldosas de 0x5914
+C 0x58C6 una baldosa
+L 0x58D8 pinta_baldosa_rep Una de las once baldosas de 0x5914
+C 0x58E1 ocho bytes por dibujo
+C 0x58E3 por
+C 0x58EF el dibujo
+C 0x58F8 que colores lleva
+C 0x58FF por
+C 0x5908 la tabla de colores
+C 0x5910 los colores
+D 0x5914 0x596C dibujos_repeticion Once baldosas de 8 x 8
+F 0x5914 8
+D 0x596C 0x5977 colores_de_repeticion Que juego de colores lleva cada una
+F 0x596C 11
+D 0x5977 0x5987 colores_repeticion Dos juegos de ocho colores
+F 0x5977 8
+B 0x5987 ===== EL TABLERO DE PRUEBAS Y LOS MAPAS DE ATAQUES =====
+L 0x5987 copia_a_pruebas El tablero de verdad y las manos, al tablero de pruebas
+C 0x5987 el del jugador
+C 0x598A el tablero de pruebas del jugador
+C 0x5992 el del ordenador
+C 0x5995 el tablero de pruebas del ordenador
+C 0x599D y las dos manos
+C 0x59A0 las manos de prueba
+L 0x59A9 copia_de_pruebas El tablero de pruebas, al de verdad
+C 0x59A9 el del jugador
+C 0x59AC el tablero del jugador
+C 0x59B4 el del ordenador
+C 0x59B7 el tablero del ordenador
+C 0x59BF y las dos manos
+C 0x59C2 las piezas en la mano del jugador
+L 0x59CB borra_ataques Pone a cero los mapas de ataques
+C 0x59CB cuantos ataques, del jugador
+C 0x59CE la pieza mas barata del jugador que llega a cada casilla
+C 0x59D1 y del ordenador
+C 0x59D5 la mas barata que ataca, del ordenador
+C 0x59D9 las 121 casillas
+C 0x59E0 0x63: no ataca ninguna
+L 0x59EF ataques_del_jugador Cuenta a que casillas llegan las piezas del jugador
+C 0x59EF la primera casilla es la 12
+C 0x59F1 la casilla que se mira
+L 0x59F4 siguiente_del_jugador La siguiente casilla con pieza suya
+C 0x59F4 la casilla que se mira
+C 0x59F8 de la 12 a la 108
+C 0x59FB la casilla que se mira
+C 0x59FE pieza del jugador en el tablero de pruebas
+C 0x5A01 la pieza que ataca
+C 0x5A04 vacia
+C 0x5A08 borde
+C 0x5A0C dos bytes por pieza
+C 0x5A11 su lista de pasos
+C 0x5A1D por donde va la lista de pasos
+C 0x5A21 su rutina
+C 0x5A2D su rutina, tambien en memoria
+C 0x5A30 a su rutina
+L 0x5A31 ataca_por_pasos Piezas que dan un paso: la lista de 0x8166
+C 0x5A31 nueve como mucho
+C 0x5A34 por donde va la lista de pasos
+C 0x5A39 por donde va la lista de pasos
+C 0x5A3C un cero acaba la lista
+C 0x5A42 la casilla que se mira
+C 0x5A45 la casilla a la que llega
+C 0x5A47 se sale por arriba
+C 0x5A49 o por abajo
+C 0x5A4D apunta que llega
+L 0x5A56 apunta_ataque_jugador Una pieza mas llega a la casilla A; guarda la que menos vale
+C 0x5A56 cuantas del jugador llegan ahi
+C 0x5A59 una mas
+C 0x5A5A la pieza mas barata del jugador que llega a cada casilla
+C 0x5A60 es la primera que llega
+C 0x5A64 lo que vale la que habia
+C 0x5A68 la pieza que ataca
+C 0x5A6B lo que vale esta
+C 0x5A6F se queda la mas barata
+C 0x5A71 la pieza que ataca
+L 0x5A76 ataca_lanza La lanza: una linea hacia delante
+C 0x5A76 -11: una fila hacia arriba
+C 0x5A78 el paso de la linea
+C 0x5A7B recorre la linea
+L 0x5A81 ataca_en_linea Hasta ocho casillas en una direccion, o hasta tropezar
+C 0x5A81 ocho casillas como mucho
+C 0x5A83 la casilla que se mira
+C 0x5A86 la casilla de la linea
+C 0x5A8A la casilla de la linea
+C 0x5A91 un paso mas
+C 0x5A97 apunta que llega
+C 0x5A9A el tablero de pruebas del jugador
+C 0x5A9F tropieza con una suya
+C 0x5AA2 el tablero de pruebas del ordenador
+C 0x5AA7 tropieza con una del ordenador
+C 0x5AB0 borde: se acabo
+C 0x5AB5 el paso de la linea
+C 0x5AB8 -12: diagonal
+C 0x5ABC -10: diagonal
+C 0x5AC0 10: diagonal, hacia abajo
+C 0x5AC4 12: diagonal, hacia abajo
+C 0x5AC8 -11: arriba
+C 0x5ACC -1: de lado
+C 0x5AD0 1: de lado
+C 0x5AD4 11: abajo
+C 0x5ADA diagonal hacia arriba: que haya detras una que empuje
+C 0x5ADB ni rey ni torre
+C 0x5ADF las promovidas y el dragon, si
+C 0x5AE3 ni caballo, lanza o peon
+C 0x5AE7 la casilla de detras cuenta como atacada una vez mas
+C 0x5AEA el paso de la linea
+C 0x5AF1 cuantas del jugador llegan ahi
+C 0x5AF7 diagonal hacia abajo: alfil, plata o los dos dragones
+C 0x5B0B hacia arriba, el alfil no empuja
+C 0x5B0F ni el rey
+C 0x5B13 ni el caballo
+C 0x5B19 de lado o hacia abajo: torre, oro y promovidas
+L 0x5B28 cuatro_lineas Las cuatro direcciones que hay en IY
+C 0x5B28 cuatro direcciones
+C 0x5B2E el paso de la linea
+C 0x5B31 recorre la linea
+D 0x5B3A 0x5B42 direcciones_ataque Las cuatro rectas (-11, 11, -1, 1) y las cuatro diagonales (-12, -10, 10, 12)
+F 0x5B3A 4
+L 0x5B42 ataca_torre
+C 0x5B42 las cuatro rectas
+C 0x5B46 las cuatro lineas
+L 0x5B4C ataca_alfil
+C 0x5B4C las cuatro diagonales
+C 0x5B50 las cuatro lineas
+L 0x5B56 ataca_dragon La torre promovida: sus lineas y los pasos
+C 0x5B57 las cuatro rectas
+C 0x5B5B las cuatro lineas
+C 0x5B5F y los pasos en diagonal
+L 0x5B62 ataca_caballo_dragon El alfil promovido: sus lineas y los pasos
+C 0x5B63 las cuatro diagonales
+C 0x5B67 las cuatro lineas
+C 0x5B6B y los pasos rectos
+D 0x5B6E 0x5B8E rutinas_ataque_jugador La rutina de cada pieza, de 0 a 15
+F 0x5B6E w8
+L 0x5B8E ataques_del_ordenador Cuenta a que casillas llegan las piezas del ordenador
+C 0x5B8E la primera casilla es la 12
+C 0x5B90 la casilla que se mira
+L 0x5B93 siguiente_del_ordenador La siguiente casilla con pieza suya
+C 0x5B93 la casilla que se mira
+C 0x5B97 de la 12 a la 108
+C 0x5B9A la casilla que se mira
+C 0x5B9D pieza del ordenador en el tablero de pruebas
+C 0x5BA0 la pieza que ataca
+C 0x5BA3 vacia, o del borde
+C 0x5BA7 el numero de pieza, de 1 a 15
+C 0x5BAD dos bytes por pieza
+C 0x5BB2 la misma lista de pasos
+C 0x5BBE por donde va la lista de pasos
+C 0x5BC2 su rutina
+C 0x5BCE su rutina, tambien en memoria
+C 0x5BD1 a su rutina
+L 0x5BD2 com_por_pasos Piezas que dan un paso, con los pasos del reves
+C 0x5BD2 nueve como mucho
+C 0x5BD5 por donde va la lista de pasos
+C 0x5BDA por donde va la lista de pasos
+C 0x5BDD un cero acaba la lista
+C 0x5BE3 los mismos pasos, del reves
+C 0x5BE5 la casilla que se mira
+C 0x5BEA se sale
+C 0x5BEC se sale
+C 0x5BF0 apunta que llega
+L 0x5BF9 apunta_ataque_ordenador Una pieza mas llega a la casilla A; guarda la que menos vale
+C 0x5BF9 cuantas del ordenador llegan ahi
+C 0x5BFC una mas
+C 0x5BFD la pieza mas barata del ordenador que llega a cada casilla
+C 0x5C03 es la primera que llega
+C 0x5C09 lo que vale la que habia
+C 0x5C0D la pieza que ataca
+C 0x5C12 lo que vale esta
+C 0x5C16 se queda la mas barata
+C 0x5C18 la pieza que ataca
+L 0x5C1D com_lanza La lanza: una linea hacia abajo
+C 0x5C1D 11: una fila hacia abajo
+C 0x5C1F el paso de la linea
+C 0x5C22 recorre la linea
+L 0x5C28 com_en_linea Hasta ocho casillas en una direccion, o hasta tropezar
+C 0x5C28 ocho casillas como mucho
+C 0x5C2A la casilla que se mira
+C 0x5C2D la casilla de la linea
+C 0x5C31 la casilla de la linea
+C 0x5C38 un paso mas
+C 0x5C3E apunta que llega
+C 0x5C41 el tablero de pruebas del jugador
+C 0x5C46 tropieza con una del jugador: ahi se para
+C 0x5C49 el tablero de pruebas del ordenador
+C 0x5C4E tropieza con una suya
+C 0x5C57 borde
+C 0x5C5C el paso de la linea
+C 0x5C5F 10: diagonal hacia abajo
+C 0x5C63 12: diagonal hacia abajo
+C 0x5C67 -12: diagonal hacia arriba
+C 0x5C6B -10: diagonal hacia arriba
+C 0x5C6F 11: abajo
+C 0x5C73 -11: arriba
+C 0x5C77 -1: de lado
+C 0x5C7B 1: de lado
+C 0x5C81 diagonal hacia abajo: alfil, oro, plata y promovidas
+C 0x5C8E la casilla de detras cuenta como atacada una vez mas
+C 0x5C91 el paso de la linea
+C 0x5C98 cuantas del ordenador llegan ahi
+C 0x5C9E diagonal hacia arriba: alfil, plata y dragones
+C 0x5CB1 hacia abajo: todas menos el alfil, el rey y el caballo
+C 0x5CC0 de lado o hacia arriba: torre, oro y promovidas
+L 0x5CCF com_cuatro_lineas Las cuatro direcciones que hay en IY
+C 0x5CCF cuatro direcciones
+C 0x5CD5 el paso de la linea
+C 0x5CD8 recorre la linea
+L 0x5CE1 com_torre
+C 0x5CE1 las cuatro rectas
+C 0x5CE5 las cuatro lineas
+L 0x5CEB com_alfil
+C 0x5CEB las cuatro diagonales
+C 0x5CEF las cuatro lineas
+L 0x5CF5 com_dragon
+C 0x5CF6 las cuatro rectas
+C 0x5CFA las cuatro lineas
+C 0x5CFE y los pasos en diagonal
+L 0x5D01 com_caballo_dragon
+C 0x5D02 las cuatro diagonales
+C 0x5D06 las cuatro lineas
+C 0x5D0A y los pasos rectos
+D 0x5D0D 0x5D2D rutinas_ataque_ordenador La rutina de cada pieza, de 0 a 15
+F 0x5D0D w8
+B 0x5D2D ===== LA EVALUACION =====
+B 0x5D2D No suma material: mira que piezas del jugador se podria comer el ordenador en la jugada siguiente (AMENAZA) y cuales le comeria el jugador (PELIGRO), con los mapas de ataques.
+L 0x5D2D evalua Con los ataques ya contados: que amenaza el ordenador y que le amenazan
+C 0x5D2D todo a cero
+C 0x5D2E AMENAZA: la pieza mas cara que puede comer despues
+C 0x5D31 PELIGRO: la pieza mas cara que le pueden comer
+C 0x5D34 piezas promovidas del ordenador
+C 0x5D37 pasos del destino al rey del jugador
+C 0x5D3A se mete donde se lo comen
+C 0x5D3D (no se vuelve a mirar)
+C 0x5D40 AMENAZAS: la suma de lo que puede comer
+C 0x5D43 PERDIDA: la suma de lo que le pueden comer
+C 0x5D46 amenaza a la pieza que acaba de mover el jugador
+C 0x5D49 un peon o una lanza le va a entrar
+C 0x5D4C pasos de su rey a la pieza que mueve
+C 0x5D4F piezas propias que nadie defiende
+C 0x5D52 ataques propios cerca de su rey
+C 0x5D55 ataques del jugador cerca del rey del ordenador
+C 0x5D58 ataques propios cerca del rey del jugador
+C 0x5D5B casillas junto a su rey que no domina
+C 0x5D5E piezas promovidas del jugador
+C 0x5D61 ataques del jugador pegados al rey del ordenador
+C 0x5D64 1 = le comen una defendida, pero sale perdiendo
+C 0x5D67 0x63: ninguna casilla
+C 0x5D69 donde esta esa pieza
+C 0x5D6C donde esta esa pieza
+C 0x5D6F el rey del jugador
+C 0x5D72 saca su columna (L) y su fila (H)
+C 0x5D76 columna y fila del rey del jugador
+C 0x5D7A la columna del rey del jugador
+C 0x5D7D el rey del ordenador
+C 0x5D80 saca su columna (L) y su fila (H)
+C 0x5D84 columna y fila del rey del ordenador
+C 0x5D88 la columna del rey del ordenador
+C 0x5D8B columna y fila del rey del jugador
+C 0x5D8F de la casilla de llegada al rey del jugador
+C 0x5D92 a cuantos pasos de rey
+C 0x5D95 pasos del destino al rey del jugador
+C 0x5D98 columna y fila del rey del ordenador
+C 0x5D9C de donde sale (0xC9 a 0xCF, soltar)
+C 0x5D9F si la pieza sale de la mano
+C 0x5DA3 cuenta la casilla de llegada
+C 0x5DA6 a cuantos pasos de rey
+C 0x5DA9 pasos de su rey a la pieza que mueve
+C 0x5DAC la primera casilla es la 12
+C 0x5DAF y son 97
+C 0x5DB2 el tablero de pruebas del jugador
+C 0x5DB7 borde
+C 0x5DBD columna y fila del rey del ordenador
+C 0x5DC2 a cuantos pasos de rey
+C 0x5DC6 a uno o dos pasos del rey del ordenador
+C 0x5DCB cuantas piezas del ordenador llegan a cada casilla
+C 0x5DD0 ataques propios cerca de su rey
+C 0x5DD3 cuantas suyas llegan alli
+C 0x5DD5 cuantas piezas del jugador llegan a cada casilla
+C 0x5DDA ataques del jugador cerca del rey del ordenador
+C 0x5DDD y cuantas del jugador
+C 0x5DE0 pegada al rey
+C 0x5DE4 cuantas piezas del jugador llegan a cada casilla
+C 0x5DEA ataques del jugador pegados al rey del ordenador
+C 0x5DED ataques del jugador
+C 0x5DEF cuantas piezas del ordenador llegan a cada casilla
+C 0x5DF3 si el jugador llega con tantas o mas
+C 0x5DF7 casillas junto a su rey que no domina
+C 0x5DFA una casilla que no domina
+C 0x5DFC columna y fila del rey del jugador
+C 0x5E01 a cuantos pasos de rey
+C 0x5E05 a uno o dos pasos del rey del jugador
+C 0x5E09 cuantas piezas del ordenador llegan a cada casilla
+C 0x5E0E ataques propios cerca del rey del jugador
+C 0x5E11 cuantas suyas llegan alli
+C 0x5E14 vacia, o del ordenador
+C 0x5E1E una lanza o un peon del jugador
+C 0x5E27 en las cuatro primeras filas
+C 0x5E2B quien llega a la casilla de delante: el jugador
+C 0x5E31 y el ordenador
+C 0x5E38 el ordenador llega con tantas: no entra
+C 0x5E3A le va a entrar
+C 0x5E3C un peon o una lanza le va a entrar
+C 0x5E3F el tablero de pruebas del jugador
+C 0x5E44 una promovida del jugador
+C 0x5E4C piezas promovidas del jugador
+C 0x5E50 cuantas del ordenador llegan
+C 0x5E56 ninguna: no peligra
+C 0x5E58 cuantas del jugador la defienden
+C 0x5E5E ninguna: se la come gratis
+C 0x5E60 el tablero de pruebas del jugador
+C 0x5E65 lo que vale
+C 0x5E69 la pieza mas barata del ordenador que llega a cada casilla
+C 0x5E70 lo que vale la mas barata que la ataca
+C 0x5E76 vale menos que la que ataca: no compensa
+C 0x5E78 vale mas: compensa
+C 0x5E7A la fase: 0, apertura
+C 0x5E7E a igual valor, solo cambia fuera de la apertura
+C 0x5E80 se la puede comer
+C 0x5E85 no es del jugador: que hay del ordenador
+C 0x5E8A la pieza que se mira
+C 0x5E90 torre, alfil, oro, plata o promovida
+C 0x5E9C cuantas suyas la defienden
+C 0x5EA4 una suelta mas
+C 0x5EA8 la pieza que se mira
+C 0x5EB3 una promovida mas
+C 0x5EB7 cuantas del jugador llegan
+C 0x5EBC cuantas del jugador la atacan
+C 0x5EC0 ninguna
+C 0x5EC3 la pieza que se mira
+C 0x5EC6 el rey: esta en jaque
+C 0x5ECA cuantas suyas la defienden
+C 0x5ECF cuantas la defienden
+C 0x5ED3 ninguna: se la comen gratis
+C 0x5ED5 cuantas del jugador la atacan
+C 0x5ED8 menos defensores que atacantes
+C 0x5EDB el tablero de pruebas del ordenador
+C 0x5EDF lo que vale
+C 0x5EE2 su valor
+C 0x5EE6 la pieza mas barata del jugador que llega a cada casilla
+C 0x5EEA lo que arriesga el jugador
+C 0x5EEB el valor de la que ataca
+C 0x5EF1 vale menos que la que ataca: no se la comera
+C 0x5EF4 vale mas
+C 0x5EF6 cuantas del jugador la atacan
+C 0x5EF9 cuantas la defienden
+C 0x5EFD la defienden tantas como la atacan: aguanta
+C 0x5F00 cuenta como peligro
+C 0x5F06 pierde con el cambio: cuenta un punto menos (no se vuelve a poner a cero hasta la siguiente evaluacion)
+C 0x5F08 1 = le comen una defendida, pero sale perdiendo
+C 0x5F0D lo que vale la atacada
+C 0x5F14 su valor
+C 0x5F18 mas lo que vale la mas barata que la defiende
+C 0x5F1F su valor
+C 0x5F23 las dos juntas
+C 0x5F25 contra la que ataca
+C 0x5F2A el valor de la que ataca
+C 0x5F30 el jugador no gana con el cambio
+L 0x5F35 amenaza La pieza del jugador en DE se puede comer con ventaja
+C 0x5F35 el tablero de pruebas del jugador
+C 0x5F3A su valor
+C 0x5F3E 45 o mas: no es una pieza
+C 0x5F42 al total de amenazas
+C 0x5F47 amenaza a la pieza que acaba de mover el jugador
+C 0x5F4A solo la primera
+C 0x5F4D la casilla de llegada
+C 0x5F50 es la que acaba de mover el jugador
+C 0x5F55 amenaza a la pieza que acaba de mover el jugador
+C 0x5F58 AMENAZA: la pieza mas cara que puede comer despues
+C 0x5F5B y la mas cara
+C 0x5F5F AMENAZA: la pieza mas cara que puede comer despues
+C 0x5F63 donde esta esa pieza
+L 0x5F67 peligro La pieza del ordenador en DE se la pueden comer
+C 0x5F67 el tablero de pruebas del ordenador
+C 0x5F6D a donde va
+C 0x5F70 es la que acaba de mover el ordenador
+C 0x5F73 CAPTURA: lo que se come ahora
+C 0x5F76 y no se ha comido nada
+C 0x5F79 se mete donde se la comen
+C 0x5F7B se mete donde se lo comen
+C 0x5F81 su valor
+C 0x5F85 45 o mas: no es una pieza
+C 0x5F89 al total de perdidas
+C 0x5F8E PELIGRO: la pieza mas cara que le pueden comer
+C 0x5F91 y la mas cara
+C 0x5F95 PELIGRO: la pieza mas cara que le pueden comer
+C 0x5F99 donde esta esa pieza
+C 0x5F9C 1 = le comen una defendida, pero sale perdiendo
+C 0x5F9F un punto menos si era un cambio
+C 0x5FA2 PELIGRO: la pieza mas cara que le pueden comer
+C 0x5FA6 PERDIDA: la suma de lo que le pueden comer
+L 0x5FAB distancia Pasos de rey entre la casilla A y la columna B, fila C
+C 0x5FAC saca su columna (L) y su fila (H)
+C 0x5FB2 diferencia de una
+C 0x5FB8 sin signo
+C 0x5FBB diferencia de la otra
+C 0x5FC1 sin signo
+C 0x5FC3 la mayor de las dos
+L 0x5FC7 divide HL / C: cociente en H, resto en L
+C 0x5FC8 ocho bits de cociente
+C 0x5FD9 el ultimo bit
+C 0x5FDC cociente en H
+C 0x5FDD y resto en L
+B 0x5FE0 ===== PENSAR =====
+B 0x5FE0 Una sola jugada: la hace, cuenta los ataques, la puntua y la deshace. No prueba las respuestas del jugador, salvo si da jaque de cerca: entonces busca si es mate.
+L 0x5FE0 piensa Prueba todas las jugadas del ordenador y deja la mejor en 0xE114
+C 0x5FE0 como estan las cosas antes de mover
+C 0x5FE3 en que columnas hay peon suyo
+C 0x5FE6 y otra copia
+C 0x5FE9 la mano del ordenador
+C 0x5FEA cuantas tiene en la mano el ordenador
+C 0x5FED torres y alfiles
+C 0x5FF0 piezas promovidas del ordenador
+C 0x5FF3 mas las promovidas del tablero
+C 0x5FF4 torres, alfiles y promovidas que tiene para atacar
+C 0x5FF7 ocho puntos por cada una
+C 0x5FFE oros
+C 0x6001 y platas
+C 0x6004 cuatro puntos
+C 0x600A caballos
+C 0x600D y lanzas
+C 0x6010 dos puntos
+C 0x6013 los peones, uno
+C 0x6017 jugadas hechas entre los dos (hasta 100)
+C 0x601A las jugadas entre once
+C 0x601D a partir de la 77
+C 0x6022 el doble
+C 0x6025 la fuerza del ordenador
+C 0x6027 FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x602A la mano del jugador, igual
+C 0x602B cuantas tiene en la mano
+C 0x6031 con sus promovidas
+C 0x603C oros
+C 0x603F y platas
+C 0x6048 caballos
+C 0x604B y lanzas
+C 0x6051 y peones
+C 0x6055 las dos fuerzas sumadas
+C 0x6056 la fuerza de los dos juntos
+C 0x6059 se guardan amenaza y peligro de ahora
+C 0x605C la amenaza que ya habia antes de mover
+C 0x605F PELIGRO: la pieza mas cara que le pueden comer
+C 0x6062 el peligro que ya habia antes de mover
+C 0x6065 AMENAZAS: la suma de lo que puede comer
+C 0x6068 las amenazas de antes de mover
+C 0x606B PERDIDA: la suma de lo que le pueden comer
+C 0x606E la perdida de antes de mover
+C 0x6071 la pieza que acaba de mover el jugador (se borra en cada evaluacion, asi que nunca llega a 2)
+C 0x6075 la mejor jugada empieza vacia
+C 0x6076 la amenaza de la mejor
+C 0x6079 la captura de la mejor
+C 0x607C lo mismo de la mejor: promovidas
+C 0x607F (no se vuelve a mirar)
+C 0x6082 si la mejor promociona
+C 0x6085 las amenazas de la mejor
+C 0x6088 lo mismo de la mejor: distancia a su rey
+C 0x608B lo mismo de la mejor: ataques cerca de su rey
+C 0x608E lo mismo de la mejor: ataques al rey
+C 0x6091 y con 99 de peligro y de perdida
+C 0x6093 donde amenaza la mejor
+C 0x6096 el peligro de la mejor
+C 0x6099 donde peligra la mejor
+C 0x609C lo mismo de la mejor: cercania al rey
+C 0x609F lo mismo de la mejor: piezas sueltas
+C 0x60A2 lo mismo de la mejor: ataques del jugador
+C 0x60A5 la perdida de la mejor
+C 0x60A8 la amenaza que ya habia antes de mover
+C 0x60AB si ya puede comerse el rey no hay que pensar
+C 0x60AE desde la casilla 12
+C 0x60B1 la casilla que se mira
+C 0x60B5 las 97
+C 0x60B7 columna 1
+C 0x60B9 la columna por la que va
+C 0x60BC B, las que quedan
+C 0x60BE los contadores del recorrido
+C 0x60C2 el tablero de pruebas del ordenador
+C 0x60C5 la casilla que se mira
+C 0x60CB borde
+C 0x60CF hay pieza suya: a moverla
+C 0x60D2 vacia: a soltar
+L 0x60D5 siguiente_casilla La siguiente casilla del tablero
+C 0x60D5 1 = es mate
+C 0x60D8 ha encontrado mate: no busca mas
+C 0x60DA la casilla que se mira
+C 0x60DF la casilla que se mira
+C 0x60E3 los contadores del recorrido
+C 0x60E7 la columna por la que va
+C 0x60EB once columnas, con el borde
+C 0x60EF la columna por la que va
+C 0x60F8 la pieza
+C 0x60FB de 1 a 15
+C 0x60FD dos bytes por pieza
+C 0x6102 su lista de pasos
+C 0x610E por donde va la lista de pasos
+C 0x6111 su rutina
+C 0x611D a su rutina
+L 0x611E prueba_pasos Jugadas de una pieza que da un paso
+C 0x611E nueve como mucho
+C 0x6121 por donde va la lista de pasos
+C 0x6126 por donde va la lista de pasos
+C 0x6129 un cero acaba la lista
+C 0x612F los pasos, del reves
+C 0x6131 la casilla que se mira
+C 0x6135 fuera por arriba
+C 0x6139 fuera por abajo
+C 0x613D pieza del ordenador en el tablero de pruebas
+C 0x6140 (no se vuelve a mirar)
+C 0x6144 hay una suya: no puede
+C 0x6147 el tablero de pruebas del jugador
+C 0x614B lo que haya del jugador, a comer
+C 0x614C la prueba
+C 0x6150 1 = es mate
+C 0x6153 mate: no hace falta mas
+L 0x615C prueba_jugada De la casilla 0xE11E a la DE: la hace en el tablero de pruebas, la puntua y la deshace
+C 0x615D vacia: captura 0
+C 0x6160 lo que vale lo que se come
+C 0x6164 CAPTURA: lo que se come ahora
+C 0x6168 a donde va
+C 0x616B la casilla que se mira
+C 0x616E de donde sale (0xC9 a 0xCF, soltar)
+C 0x6171 la hace en el tablero de pruebas
+C 0x6174 y ahora, como queda el tablero
+C 0x6177 a donde llega el jugador
+C 0x617A a donde llega el ordenador
+C 0x617D mide amenazas y peligros
+C 0x6180 la puntua
+C 0x6183 se deshace
+L 0x6187 haz_en_pruebas Mueve la pieza; si puede promocionar, promociona siempre
+C 0x6187 de donde sale (0xC9 a 0xCF, soltar)
+C 0x618A pieza del ordenador en el tablero de pruebas
+C 0x618D la casilla de salida, vacia
+C 0x618F a donde va
+C 0x6192 pieza del jugador en el tablero de pruebas
+C 0x6195 lo comido, fuera
+C 0x6197 sin promocionar
+C 0x619A la pieza que se prueba
+C 0x619D el rey no promociona
+C 0x61A1 el oro tampoco
+C 0x61A5 ni las que ya lo estan
+C 0x61A9 tal cual
+C 0x61AC pieza del ordenador en el tablero de pruebas
+C 0x61AF la pieza que se prueba
+C 0x61B4 a donde va
+C 0x61B7 llega a las tres ultimas filas
+C 0x61BB de donde sale (0xC9 a 0xCF, soltar)
+C 0x61BE o sale de ellas
+C 0x61C2 promociona, sin preguntarse si conviene
+C 0x61C4 si promociona
+C 0x61C7 a donde va
+C 0x61CA pieza del ordenador en el tablero de pruebas
+C 0x61CD la pieza que se prueba
+C 0x61D0 promovida es la misma con 7 mas
+C 0x61D3 la pieza que se prueba
+C 0x61D6 torre o alfil
+C 0x61DB (no se vuelve a mirar)
+L 0x61DF prueba_cuatro_lineas
+C 0x61DF cuatro direcciones
+C 0x61E4 el paso de la linea
+C 0x61E7 recorre la linea
+C 0x61ED 1 = es mate
+C 0x61F0 mate
+L 0x61F5 prueba_torre
+C 0x61F5 las cuatro rectas
+C 0x61F8 las cuatro lineas
+L 0x61FE prueba_alfil
+C 0x61FE las cuatro diagonales
+C 0x6201 las cuatro lineas
+L 0x6207 prueba_lanza
+C 0x6207 11: hacia abajo
+C 0x6209 el paso de la linea
+C 0x620C recorre la linea
+L 0x6212 prueba_dragon
+C 0x6212 las cuatro rectas
+C 0x6215 las cuatro lineas
+C 0x6218 1 = es mate
+C 0x621F y los pasos en diagonal
+L 0x6222 prueba_caballo_dragon
+C 0x6222 las cuatro diagonales
+C 0x6225 las cuatro lineas
+C 0x6228 1 = es mate
+C 0x622F y los pasos rectos
+L 0x6232 prueba_linea
+C 0x6232 ocho casillas como mucho
+C 0x6234 la casilla que se mira
+C 0x6237 la casilla de la linea
+C 0x623B la casilla de la linea
+C 0x6242 un paso mas
+C 0x6248 pieza del ordenador en el tablero de pruebas
+C 0x624C una suya: se acabo la linea
+C 0x624E el tablero de pruebas del jugador
+C 0x6252 lo que haya del jugador
+C 0x6253 lo que hay en esa casilla
+C 0x6256 la prueba
+C 0x6259 lo que hay en esa casilla
+C 0x625D se ha comido algo: se acabo la linea
+C 0x6260 1 = es mate
+C 0x6263 mate
+L 0x626A prueba_soltar La casilla esta vacia: prueba a soltar cada pieza de la mano
+C 0x626A la casilla que se mira
+C 0x626E el tablero de pruebas del jugador
+C 0x6273 hay una del jugador
+C 0x6277 siete clases: del peon a la torre
+C 0x6281 no tiene
+C 0x6284 la casilla que se mira
+C 0x6287 hasta que casilla se puede soltar (0x62C0 + clase)
+C 0x628E la lanza y el peon, no en la ultima fila; el caballo, no en las dos ultimas
+C 0x6292 7: el peon
+C 0x6296 hay otro suyo en la columna?
+C 0x6299 la columna por la que va
+C 0x62A2 dos peones en columna: prohibido
+C 0x62A4 0xC9 el peon ... 0xCF la torre
+C 0x62A7 de donde sale (0xC9 a 0xCF, soltar)
+C 0x62AA el numero de pieza
+C 0x62AD la pieza que se prueba
+C 0x62B1 la prueba
+C 0x62B5 1 = es mate
+C 0x62B8 mate
+D 0x62C1 0x62C8 hasta_donde_soltar Primera casilla prohibida al soltar torre, alfil, oro, plata (0x6D), caballo (0x57), lanza y peon (0x62)
+F 0x62C1 7
+L 0x62C8 columnas_con_peon Marca en 0xE129 las columnas donde el ordenador ya tiene un peon
+C 0x62CB columnas con peon del ordenador
+C 0x62D2 nueve columnas
+C 0x62D4 columnas con peon del ordenador
+C 0x62DA la primera fila
+C 0x62DD de fila en fila
+C 0x62E1 nueve casillas
+C 0x62E5 un peon sin promocionar
+C 0x62F4 columna ocupada
+L 0x62FB columnas_con_peon_2 Lo mismo otra vez, en 0xE725
+C 0x62FE otra copia, columna por columna
+C 0x6307 columnas con peon del ordenador, otra vez
+C 0x630D la primera fila
+C 0x6318 un peon sin promocionar
+C 0x6327 columna ocupada
+L 0x632E prueba_suelta Suelta la pieza 0xE122 en la casilla y la puntua
+C 0x632E sin captura
+C 0x632F CAPTURA: lo que se come ahora
+C 0x6332 y sin promocion
+C 0x6335 la casilla que se mira
+C 0x6338 a donde va
+C 0x633B pieza del ordenador en el tablero de pruebas
+C 0x633E la pieza que se prueba
+C 0x6341 la pieza, en la casilla
+C 0x6342 mapas de ataques, a cero
+C 0x6345 a donde llega el jugador
+C 0x6348 a donde llega el ordenador
+C 0x634B mide amenazas y peligros
+C 0x634E la puntua
+C 0x6351 y fuera otra vez
+D 0x6355 0x6375 rutinas_prueba La rutina de cada pieza, de 0 a 15
+F 0x6355 w8
+B 0x6375 ===== COMPARAR JUGADAS =====
+B 0x6375 La nota son tres numeros: CAPTURA (lo que come ahora), PERDIDA (la suma de lo que le pueden comer) y AMENAZAS (la suma de lo que podria comer despues). Antes de comparar los corrige una lista de reglas.
+L 0x6375 compara Corrige la nota de la jugada y la compara con la mejor
+C 0x6375 PELIGRO: la pieza mas cara que le pueden comer
+C 0x6378 deja al rey en jaque?
+C 0x637C AMENAZA: la pieza mas cara que puede comer despues
+C 0x637F da jaque?
+C 0x6383 pasos del destino al rey del jugador
+C 0x6386 de cerca, a uno o dos pasos
+C 0x638A es mate?
+C 0x638D 1 = es mate
+C 0x6390 es mate?
+C 0x6393 de donde sale (0xC9 a 0xCF, soltar)
+C 0x6396 de peon soltado: nunca llega aqui, porque 0x69F8 ya no lo da por mate
+C 0x639A asi que esto no se ejecuta
+C 0x639B 1 = es mate
+C 0x639F PELIGRO: la pieza mas cara que le pueden comer
+C 0x63A2 el peligro es de menos de 20
+C 0x63A6 la pieza que ha movido
+C 0x63A9 a donde va
+C 0x63B1 un peon
+C 0x63B5 CAPTURA: lo que se come ahora
+C 0x63B8 que se come algo
+C 0x63BB PERDIDA: la suma de lo que le pueden comer
+C 0x63BE un punto menos de perdida
+C 0x63BF PERDIDA: la suma de lo que le pueden comer
+L 0x63C2 retoque_se_mete
+C 0x63C2 se mete donde se lo comen
+C 0x63C5 se mete donde se la comen, sin comer nada
+C 0x63C9 el peligro que ya habia antes de mover
+C 0x63CC y no estaba en jaque
+C 0x63D0 1 = es mate
+C 0x63D3 y no es mate
+C 0x63D6 20 de perdida
+C 0x63D8 PERDIDA: la suma de lo que le pueden comer
+C 0x63DB PELIGRO: la pieza mas cara que le pueden comer
+C 0x63DF y ninguna amenaza
+C 0x63E2 AMENAZA: la pieza mas cara que puede comer despues
+L 0x63E5 retoque_recomer
+C 0x63E5 amenaza a la pieza que acaba de mover el jugador
+C 0x63E8 no llega a valer 2 (0xE4C0 se borra en cada evaluacion): el premio no se da nunca
+C 0x63EC CAPTURA: lo que se come ahora
+C 0x63EF dos de captura mas
+C 0x63F1 CAPTURA: lo que se come ahora
+C 0x63F4 un peon o una lanza le va a entrar
+C 0x63F7 un peon o una lanza del jugador va a entrar
+C 0x63FA PERDIDA: la suma de lo que le pueden comer
+C 0x63FD cuatro de perdida
+C 0x63FF PERDIDA: la suma de lo que le pueden comer
+L 0x6402 retoque_lejos
+C 0x6402 FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x6405 a partir de 15 de fuerza
+C 0x6409 la fuerza de los dos juntos
+C 0x640C la suya o la de los dos
+C 0x6412 PERDIDA: la suma de lo que le pueden comer
+C 0x6415 con poca perdida
+C 0x6419 columna y fila del rey del ordenador
+C 0x641D donde esta esa pieza
+C 0x6420 a cuantos pasos de rey
+C 0x6423 y lejos de su rey
+C 0x6427 PELIGRO: la pieza mas cara que le pueden comer
+C 0x642A PERDIDA: la suma de lo que le pueden comer
+C 0x642D no cuenta la pieza en peligro
+C 0x642E PERDIDA: la suma de lo que le pueden comer
+C 0x6431 FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x6434 a partir de 25 de fuerza
+C 0x6438 la fuerza de los dos juntos
+C 0x643B la suya o la de los dos
+L 0x6442 retoque_tarde
+C 0x6442 columna y fila del rey del jugador
+C 0x6446 donde esta esa pieza
+C 0x6449 a cuantos pasos de rey
+C 0x644C lo que amenaza esta lejos del rey del jugador
+C 0x6450 columna y fila del rey del ordenador
+C 0x6454 donde esta esa pieza
+C 0x6457 a cuantos pasos de rey
+C 0x645A y del suyo
+C 0x645E AMENAZA: la pieza mas cara que puede comer despues
+C 0x6461 AMENAZAS: la suma de lo que puede comer
+C 0x6464 no cuenta
+C 0x6465 AMENAZAS: la suma de lo que puede comer
+C 0x6468 PELIGRO: la pieza mas cara que le pueden comer
+C 0x646B el peligro es de menos de 7
+C 0x646F columna y fila del rey del jugador
+C 0x6473 donde esta esa pieza
+C 0x6476 a cuantos pasos de rey
+C 0x6479 lejos del rey del jugador
+C 0x647D columna y fila del rey del ordenador
+C 0x6481 donde esta esa pieza
+C 0x6484 a cuantos pasos de rey
+C 0x6487 y del suyo
+C 0x648B PELIGRO: la pieza mas cara que le pueden comer
+C 0x648E PERDIDA: la suma de lo que le pueden comer
+C 0x6491 no cuenta
+C 0x6492 PERDIDA: la suma de lo que le pueden comer
+C 0x6495 CAPTURA: lo que se come ahora
+C 0x6498 si se come algo
+C 0x649B columna y fila del rey del jugador
+C 0x649F a donde va
+C 0x64A2 a cuantos pasos de rey
+C 0x64A5 a tres pasos o menos del rey del jugador
+C 0x64A9 columna y fila del rey del ordenador
+C 0x64AD a donde va
+C 0x64B0 a cuantos pasos de rey
+C 0x64B3 o del suyo
+C 0x64B7 CAPTURA: lo que se come ahora
+C 0x64BA lejos de los dos: tres de captura menos
+C 0x64BC CAPTURA: lo que se come ahora
+C 0x64C1 a tres, igual
+C 0x64C5 CAPTURA: lo que se come ahora
+C 0x64C8 a uno o dos: dos de captura mas
+C 0x64CA CAPTURA: lo que se come ahora
+L 0x64CD retoque_jaque_solo
+C 0x64CD AMENAZA: la pieza mas cara que puede comer despues
+C 0x64D0 da jaque
+C 0x64D4 ataques propios cerca del rey del jugador
+C 0x64D7 con menos de 12 ataques cerca del rey
+C 0x64DB torres, alfiles y promovidas que tiene para atacar
+C 0x64DE con menos de cuatro piezas grandes
+C 0x64E2 FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x64E5 y poca fuerza
+C 0x64E9 AMENAZA: la pieza mas cara que puede comer despues
+C 0x64EC AMENAZAS: la suma de lo que puede comer
+C 0x64EF las amenazas sin contar el rey
+C 0x64F2 si no queda casi nada, el jaque no vale
+C 0x64F4 AMENAZAS: la suma de lo que puede comer
+L 0x64F7 retoque_soltar
+C 0x64F7 de donde sale (0xC9 a 0xCF, soltar)
+C 0x64FA suelta plata, oro, alfil o torre
+C 0x64FE a donde va
+C 0x6501 en las cinco primeras filas (0x42 = 6 x 11)
+C 0x6505 el peligro que ya habia antes de mover
+C 0x6508 sin estar en jaque
+C 0x650C pasos del destino al rey del jugador
+C 0x650F lejos del rey del jugador
+C 0x6513 pasos de su rey a la pieza que mueve
+C 0x6518 y del suyo
+C 0x651A PERDIDA: la suma de lo que le pueden comer
+C 0x651D dos de perdida: es desperdiciarla
+C 0x651F PERDIDA: la suma de lo que le pueden comer
+L 0x6522 retoque_ataque
+C 0x6522 FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x6525 a partir de 27 de fuerza
+C 0x6529 CAPTURA: lo que se come ahora
+C 0x652D AMENAZAS: la suma de lo que puede comer
+C 0x6530 amenaza 3 o mas
+C 0x6534 uno de captura mas
+C 0x6537 amenaza 6 o mas
+C 0x653B y otros tres
+L 0x6544 retoque_soltar_grande
+C 0x6544 de donde sale (0xC9 a 0xCF, soltar)
+C 0x6547 suelta alfil o torre
+C 0x654B a donde va
+C 0x654E de la fila 8 para abajo
+C 0x6553 el peligro que ya habia antes de mover
+C 0x6556 si no estaba en jaque
+C 0x655A PERDIDA: la suma de lo que le pueden comer
+C 0x655D dos de perdida
+C 0x655F PERDIDA: la suma de lo que le pueden comer
+C 0x6562 AMENAZAS: la suma de lo que puede comer
+C 0x6565 y dos de amenaza menos
+C 0x6567 AMENAZAS: la suma de lo que puede comer
+C 0x656A a donde va
+C 0x656D en las cuatro primeras filas
+C 0x6571 PERDIDA: la suma de lo que le pueden comer
+C 0x6574 y dos mas
+C 0x6576 PERDIDA: la suma de lo que le pueden comer
+L 0x6579 retoque_rey
+C 0x6579 de donde sale (0xC9 a 0xCF, soltar)
+C 0x657C si no sale de la mano
+C 0x6580 que pieza del ordenador hay ahi
+C 0x6583 y mueve el rey
+C 0x6587 CAPTURA: lo que se come ahora
+C 0x658A una de captura menos
+C 0x658B AMENAZAS: la suma de lo que puede comer
+C 0x658E dos de amenaza menos
+L 0x6590 retoque_acoso
+C 0x6590 FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x6593 a partir de 31 de fuerza
+C 0x6597 AMENAZA: la pieza mas cara que puede comer despues
+C 0x659A amenaza poco
+C 0x659E PELIGRO: la pieza mas cara que le pueden comer
+C 0x65A1 sin peligro
+C 0x65A4 ataques propios cerca del rey del jugador
+C 0x65A7 con 7 ataques o mas junto al rey del jugador
+C 0x65AB donde esta esa pieza
+C 0x65AE columna y fila del rey del ordenador
+C 0x65B2 a cuantos pasos de rey
+C 0x65B5 y lo amenazado, junto a su rey
+C 0x65B9 ataques propios cerca del rey del jugador
+C 0x65BC AMENAZAS: la suma de lo que puede comer
+C 0x65BF la mitad de los ataques que pasan de 7
+C 0x65C7 torre o alfil soltados abajo del todo
+C 0x65CA dos de amenaza mas
+C 0x65CC AMENAZAS: la suma de lo que puede comer
+C 0x65CF PERDIDA: la suma de lo que le pueden comer
+C 0x65D2 dos de perdida menos
+C 0x65D4 PERDIDA: la suma de lo que le pueden comer
+L 0x65D9 retoque_alfiles
+C 0x65D9 AMENAZA: la pieza mas cara que puede comer despues
+C 0x65DC amenaza un alfil
+C 0x65E0 a donde va
+C 0x65E3 pieza del ordenador en el tablero de pruebas
+C 0x65E6 con el suyo
+C 0x65EA AMENAZAS: la suma de lo que puede comer
+C 0x65ED AMENAZA: la pieza mas cara que puede comer despues
+C 0x65F0 no cuenta
+C 0x65F1 AMENAZAS: la suma de lo que puede comer
+C 0x65F5 AMENAZA: la pieza mas cara que puede comer despues
+L 0x65F8 retoque_rey_flojo
+C 0x65F8 FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x65FB a partir de 27 de fuerza
+C 0x65FF de donde sale (0xC9 a 0xCF, soltar)
+C 0x6602 si no suelta torre ni alfil
+C 0x6606 casillas junto a su rey que no domina
+C 0x6609 cuatro por cada casilla que no domina junto a su rey
+C 0x660D el castigo
+C 0x6610 el castigo
+C 0x6613 PERDIDA: la suma de lo que le pueden comer
+C 0x6616 mas perdida
+C 0x6617 PERDIDA: la suma de lo que le pueden comer
+C 0x661A AMENAZAS: la suma de lo que puede comer
+C 0x661D y menos amenaza
+C 0x661E AMENAZAS: la suma de lo que puede comer
+L 0x6621 retoque_peon
+C 0x6621 de donde sale (0xC9 a 0xCF, soltar)
+C 0x6624 una lanza de la mano se libra
+C 0x662B cuantas tiene en la mano
+C 0x662E el jugador tiene peones en la mano
+C 0x6632 a donde va
+C 0x6635 la columna de llegada
+C 0x6639 columnas con peon del ordenador, otra vez
+C 0x6641 si el ordenador no tiene peon en ella
+C 0x6645 a donde va
+C 0x6648 la casilla de delante
+C 0x664A donde esta esa pieza
+C 0x664D es la amenazada?
+C 0x6650 AMENAZAS: la suma de lo que puede comer
+C 0x6653 AMENAZA: la pieza mas cara que puede comer despues
+C 0x6656 si no, un peon del jugador la corta: no cuenta
+C 0x6657 AMENAZAS: la suma de lo que puede comer
+L 0x665A retoque_rey_no_come
+C 0x665A ataques del jugador pegados al rey del ordenador
+C 0x665D cinco ataques o mas pegados a su rey
+C 0x6661 de donde sale (0xC9 a 0xCF, soltar)
+C 0x6664 que pieza del ordenador hay ahi
+C 0x6667 si mueve el rey
+C 0x666B no cuenta lo que se coma
+C 0x666C CAPTURA: lo que se come ahora
+L 0x666F retoque_jaque_y_captura
+C 0x666F FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x6672 a partir de 35 de fuerza
+C 0x6676 AMENAZA: la pieza mas cara que puede comer despues
+C 0x6679 da jaque
+C 0x667D CAPTURA: lo que se come ahora
+C 0x6680 y se come algo
+C 0x6684 PERDIDA: la suma de lo que le pueden comer
+C 0x6687 dos de perdida menos
+C 0x6689 PERDIDA: la suma de lo que le pueden comer
+L 0x668C retoque_amenaza
+C 0x668C FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x668F a partir de 20 de fuerza
+C 0x6693 CAPTURA: lo que se come ahora
+C 0x6696 si no se come casi nada
+C 0x669A AMENAZAS: la suma de lo que puede comer
+C 0x669D amenaza 5 o mas
+C 0x66A1 CAPTURA: lo que se come ahora
+C 0x66A4 uno de captura
+C 0x66A5 10 o mas
+C 0x66A9 dos
+C 0x66AA 20 o mas
+C 0x66AE tres
+L 0x66AF retoque_torre_en_mano
+C 0x66AF de donde sale (0xC9 a 0xCF, soltar)
+C 0x66B2 suelta alfil o torre
+C 0x66B6 a donde va
+C 0x66B9 en las seis primeras filas
+C 0x66BD PERDIDA: la suma de lo que le pueden comer
+C 0x66C0 tres de perdida
+C 0x66C2 PERDIDA: la suma de lo que le pueden comer
+C 0x66C5 AMENAZAS: la suma de lo que puede comer
+C 0x66C8 y tres de amenaza menos
+C 0x66CA AMENAZAS: la suma de lo que puede comer
+L 0x66CD retoque_acercarse
+C 0x66CD de donde sale (0xC9 a 0xCF, soltar)
+C 0x66D0 si no sale de la mano
+C 0x66D4 que pieza del ordenador hay ahi
+C 0x66D7 y es una promovida
+C 0x66DB columna y fila del rey del jugador
+C 0x66DF a donde va
+C 0x66E2 a cuantos pasos del rey estaba
+C 0x66E6 columna y fila del rey del jugador
+C 0x66EA de donde sale (0xC9 a 0xCF, soltar)
+C 0x66ED y a cuantos se queda
+C 0x66F1 lo que se acerca
+C 0x66F2 AMENAZAS: la suma de lo que puede comer
+C 0x66F5 suma a las amenazas
+C 0x66F6 AMENAZAS: la suma de lo que puede comer
+L 0x66F9 retoque_jaque
+C 0x66F9 FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x66FC a partir de 25 de fuerza
+C 0x6700 AMENAZA: la pieza mas cara que puede comer despues
+C 0x6703 da jaque
+C 0x6707 AMENAZAS: la suma de lo que puede comer
+C 0x670A cuatro de amenaza mas
+C 0x670C AMENAZAS: la suma de lo que puede comer
+C 0x670F CAPTURA: lo que se come ahora
+C 0x6712 uno de captura mas
+C 0x6713 CAPTURA: lo que se come ahora
+C 0x6716 PERDIDA: la suma de lo que le pueden comer
+C 0x6719 y dos de perdida menos
+C 0x671B PERDIDA: la suma de lo que le pueden comer
+L 0x671E retoque_jaque_gordo
+C 0x671E AMENAZA: la pieza mas cara que puede comer despues
+C 0x6721 da jaque
+C 0x6725 CAPTURA: lo que se come ahora
+C 0x6728 y se come 8 o mas
+C 0x672C PERDIDA: la suma de lo que le pueden comer
+C 0x672F cuatro de perdida menos
+C 0x6731 PERDIDA: la suma de lo que le pueden comer
+L 0x6734 no_negativos
+C 0x6734 CAPTURA: lo que se come ahora
+C 0x6738 ninguna cuenta puede quedar negativa
+C 0x673C CAPTURA: lo que se come ahora
+C 0x673F AMENAZAS: la suma de lo que puede comer
+C 0x6747 AMENAZAS: la suma de lo que puede comer
+C 0x674A PERDIDA: la suma de lo que le pueden comer
+C 0x6752 PERDIDA: la suma de lo que le pueden comer
+L 0x6755 rey_en_peligro
+C 0x6755 la casilla del rey del ordenador
+C 0x6758 de donde sale (0xC9 a 0xCF, soltar)
+C 0x675B si mueve el rey
+C 0x675E la casilla nueva
+C 0x6761 llega alguna del jugador?
+C 0x6767 deja al rey en jaque: no se puede
+C 0x6769 PELIGRO: la pieza mas cara que le pueden comer
+L 0x676C decide
+C 0x676C PELIGRO: la pieza mas cara que le pueden comer
+C 0x676F esta deja al rey en jaque?
+C 0x6773 el peligro de la mejor
+C 0x6776 y la mejor no: descartada
+C 0x677D el peligro de la mejor
+C 0x6780 la mejor si y esta no: esta
+C 0x6784 compara las perdidas
+C 0x6788 la perdida de la mejor
+C 0x678B esta pierde mas
+C 0x6792 80 o mas: todavia no hay ninguna
+C 0x6799 la mejor perdia 30 o mas: esta
+C 0x679D pierde menos: y se come lo mismo?
+C 0x67A1 la captura de la mejor
+C 0x67A9 lo que deja de comer
+C 0x67AB PERDIDA: la suma de lo que le pueden comer
+C 0x67AF la perdida de la mejor
+C 0x67B2 contra lo que deja de perder
+C 0x67B4 no compensa
+C 0x67B6 lo mismo: a los desempates
+C 0x67BB FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x67BE a partir de 18 de fuerza
+C 0x67C2 CAPTURA: lo que se come ahora
+C 0x67C5 y si no se come nada
+C 0x67C8 AMENAZAS: la suma de lo que puede comer
+C 0x67CC las amenazas de la mejor
+C 0x67D4 lo que deja de amenazar
+C 0x67D6 PERDIDA: la suma de lo que le pueden comer
+C 0x67DA la perdida de la mejor
+C 0x67DD contra lo que deja de perder
+C 0x67DF no compensa
+L 0x67E5 es_la_mejor Se queda esta jugada como la mejor
+C 0x67E5 origen y destino
+C 0x67E8 la mejor jugada hasta ahora
+C 0x67EB amenaza y donde
+C 0x67EE la amenaza de la mejor
+C 0x67F1 peligro y donde
+C 0x67F4 el peligro de la mejor
+C 0x67F7 CAPTURA: lo que se come ahora
+C 0x67FA la captura de la mejor
+C 0x67FD si promociona
+C 0x6800 si la mejor promociona
+C 0x6803 AMENAZAS: la suma de lo que puede comer
+C 0x6806 las amenazas de la mejor
+C 0x6809 PERDIDA: la suma de lo que le pueden comer
+C 0x680C la perdida de la mejor
+C 0x680F piezas promovidas del ordenador
+C 0x6812 lo mismo de la mejor: promovidas
+C 0x6815 ataques propios cerca de su rey
+C 0x6818 lo mismo de la mejor: ataques cerca de su rey
+C 0x681B piezas propias que nadie defiende
+C 0x681E lo mismo de la mejor: piezas sueltas
+C 0x6821 ataques propios cerca del rey del jugador
+C 0x6824 lo mismo de la mejor: ataques al rey
+C 0x6827 casillas junto a su rey que no domina
+C 0x682A (no se vuelve a mirar)
+C 0x682D piezas promovidas del jugador
+C 0x6830 (no se vuelve a mirar)
+L 0x6834 empate_perdida
+C 0x6834 pierden lo mismo: la que mas coma
+C 0x6838 la captura de la mejor
+L 0x6840 desempate
+C 0x6840 mas promovidas
+C 0x6844 lo mismo de la mejor: promovidas
+C 0x684C mas amenazas
+C 0x6850 las amenazas de la mejor
+C 0x6858 la amenaza mas cara
+C 0x685C la amenaza de la mejor
+C 0x6864 de donde sale (0xC9 a 0xCF, soltar)
+C 0x6867 si es soltar, otra regla
+C 0x686B mas ataques junto al rey del jugador
+C 0x686F lo mismo de la mejor: ataques al rey
+C 0x6878 mas defensas junto al suyo
+C 0x687C lo mismo de la mejor: ataques cerca de su rey
+C 0x6885 menos ataques del jugador junto al suyo
+C 0x6889 ataques del jugador cerca del rey del ordenador
+C 0x6892 menos piezas sueltas
+C 0x6896 piezas propias que nadie defiende
+C 0x689F de donde sale (0xC9 a 0xCF, soltar)
+C 0x68A2 aqui no se llega nunca: ya se sabe que no sale de la mano
+C 0x68A6 la mejor jugada hasta ahora
+C 0x68AA a donde va
+C 0x68B5 el peligro que ya habia antes de mover
+C 0x68B8 si estaba en jaque
+C 0x68BC de donde sale la mejor
+C 0x68C0 de donde sale (0xC9 a 0xCF, soltar)
+C 0x68C3 suelta la mas barata
+C 0x68C7 si no, se queda la primera que encontro
+C 0x68C8 pasos de su rey a la pieza que mueve
+C 0x68CB si la pieza no esta junto a su rey
+C 0x68CF lo mismo de la mejor: cercania al rey
+C 0x68D3 pasos del destino al rey del jugador
+C 0x68D6 la que se acerca mas al rey del jugador
+C 0x68DD pasos de su rey a la pieza que mueve
+C 0x68E1 lo mismo de la mejor: distancia a su rey
+C 0x68E4 la que esta mas lejos de su rey
+L 0x68EE pierde_mas
+C 0x68EE pierde mas: solo si come mas
+C 0x68F2 CAPTURA: lo que se come ahora
+C 0x68FB lo que come de mas
+C 0x68FD la perdida de la mejor
+C 0x6901 PERDIDA: la suma de lo que le pueden comer
+C 0x6904 contra lo que pierde de mas
+C 0x6906 compensa
+C 0x690F FUERZA DE ATAQUE del ordenador: mano, promovidas y jugadas
+C 0x6912 a partir de 18 de fuerza
+C 0x6917 CAPTURA: lo que se come ahora
+C 0x691A si no se come nada
+C 0x691E las amenazas de la mejor
+C 0x6922 AMENAZAS: la suma de lo que puede comer
+C 0x692C lo que amenaza de mas
+C 0x692E la perdida de la mejor
+C 0x6932 PERDIDA: la suma de lo que le pueden comer
+C 0x6935 contra lo que pierde de mas
+C 0x6937 no compensa
+B 0x693D ===== EL MATE =====
+L 0x693D es_mate Da jaque: busca si el jugador tiene salida; si no, 0xE4BF = 1
+C 0x693E de momento, no
+C 0x6941 tablero de pruebas = tablero de verdad
+C 0x6944 vuelve a poner la jugada que se examina
+C 0x6947 en que columnas no cabe otro peon
+C 0x694B 1 = hay salida
+C 0x694E cual de las tres columnas
+C 0x6951 la casilla del rey del jugador
+C 0x6954 el rey, lo primero
+C 0x6957 pieza 1
+C 0x6959 las salidas con esa pieza
+C 0x695C 1 = hay salida
+C 0x695F tiene salida
+C 0x6963 soltar algo en las ocho casillas de al lado
+C 0x6966 nueve, con la suya
+C 0x696A la casilla del rey del jugador
+C 0x696D la casilla
+C 0x696E fuera
+C 0x6972 fuera
+C 0x6976 pieza del jugador en el tablero de pruebas
+C 0x6979 el tablero de pruebas del ordenador
+C 0x697D ocupada
+C 0x6980 la casilla que se mira
+C 0x6984 y soltando una pieza
+C 0x6989 1 = hay salida
+C 0x6991 cual de las tres columnas
+C 0x6995 columna 0, 1 y 2
+C 0x6999 cual de las tres columnas
+D 0x69A3 0x69AC alrededor_del_rey Las nueve casillas alrededor del rey
+F 0x69A3 3
+C 0x69AC las 96 casillas, alejandose del rey hacia los dos lados
+C 0x69AE la casilla del rey del jugador
+C 0x69B1 H hacia abajo y L hacia arriba
+C 0x69B8 la casilla que se mira
+C 0x69BB pieza del jugador en el tablero de pruebas
+C 0x69BE vacia no: borde
+C 0x69C2 las salidas con esa pieza
+C 0x69C5 1 = hay salida
+C 0x69C8 tiene salida
+C 0x69CE la casilla que se mira
+C 0x69D1 pieza del jugador en el tablero de pruebas
+C 0x69D4 borde
+C 0x69D8 las salidas con esa pieza
+C 0x69DB 1 = hay salida
+C 0x69DF tiene salida
+C 0x69E5 se queda en el borde
+C 0x69EC se queda en el borde
+C 0x69F5 de donde sale (0xC9 a 0xCF, soltar)
+C 0x69F8 peon soltado: no lo da por mate, pero tampoco lo prohibe; la jugada se sigue puntuando
+C 0x69FD PELIGRO: la pieza mas cara que le pueden comer
+C 0x6A00 mate
+C 0x6A02 1 = es mate
+C 0x6A05 60 de todo: no habra otra mejor
+C 0x6A07 CAPTURA: lo que se come ahora
+C 0x6A0A AMENAZA: la pieza mas cara que puede comer despues
+C 0x6A0D y es la mejor
+C 0x6A10 la mejor jugada hasta ahora
+C 0x6A13 de donde sale (0xC9 a 0xCF, soltar)
+C 0x6A16 de donde sale la mejor
+C 0x6A19 si promociona
+C 0x6A1C si la mejor promociona
+C 0x6A1F tablero de pruebas = tablero de verdad
+L 0x6A27 defensas_de_una Las jugadas de la pieza del jugador que hay en 0xE4A6
+C 0x6A27 si no es una pieza del jugador
+C 0x6A2F la pieza que defiende
+C 0x6A32 dos bytes por pieza
+C 0x6A37 su lista de pasos
+C 0x6A43 por donde va la lista de pasos
+C 0x6A46 su rutina
+C 0x6A52 a su rutina
+C 0x6A53 la pieza 0 no hace nada
+L 0x6A56 defiende_por_pasos
+C 0x6A56 nueve como mucho
+C 0x6A59 por donde va la lista de pasos
+C 0x6A5E por donde va la lista de pasos
+C 0x6A61 un cero acaba la lista
+C 0x6A66 la casilla que se mira
+C 0x6A69 la casilla de llegada
+C 0x6A6A fuera
+C 0x6A6E fuera
+C 0x6A72 pieza del jugador en el tablero de pruebas
+C 0x6A75 hay una suya
+C 0x6A78 la prueba
+C 0x6A7C 1 = hay salida
+C 0x6A7F ya hay salida
+L 0x6A84 prueba_defensa Hace la jugada y mira si el rey sigue en jaque
+C 0x6A85 a donde mueve la defensa
+C 0x6A88 la casilla que se mira
+C 0x6A8B de donde mueve la defensa
+C 0x6A8E la hace en el tablero de pruebas
+C 0x6A91 mapas de ataques, a cero
+C 0x6A94 solo hace falta saber a donde llega el ordenador
+C 0x6A97 se ha salvado el rey?
+C 0x6A9A tablero de pruebas = tablero de verdad
+C 0x6A9D la jugada examinada, otra vez en su sitio
+L 0x6AA1 haz_defensa
+C 0x6AA1 de donde mueve la defensa
+C 0x6AA4 pieza del jugador en el tablero de pruebas
+C 0x6AA7 la casilla de salida, vacia
+C 0x6AA9 a donde mueve la defensa
+C 0x6AAC pieza del ordenador en el tablero de pruebas
+C 0x6AAF lo que se coma, fuera
+C 0x6AB1 (no se vuelve a mirar)
+C 0x6AB4 a donde mueve la defensa
+C 0x6AB7 pieza del jugador en el tablero de pruebas
+C 0x6ABA la pieza que defiende
+C 0x6ABD la pieza, sin promocionar
+L 0x6ABF defensa_nada
+L 0x6AC0 defiende_cuatro_lineas
+C 0x6AC0 cuatro direcciones
+C 0x6AC5 el paso de la linea
+C 0x6AC8 recorre la linea
+C 0x6ACD 1 = hay salida
+C 0x6AD0 ya hay salida
+D 0x6AD6 0x6ADE direcciones_prueba Las cuatro rectas y las cuatro diagonales, otra copia
+F 0x6AD6 4
+L 0x6ADE defiende_torre
+C 0x6ADE las cuatro rectas
+C 0x6AE1 las cuatro lineas
+L 0x6AE5 defiende_alfil
+C 0x6AE5 las cuatro diagonales
+C 0x6AE8 las cuatro lineas
+L 0x6AEC defiende_lanza
+C 0x6AEC -11: hacia arriba
+C 0x6AEE el paso de la linea
+C 0x6AF1 recorre la linea
+L 0x6AF5 defiende_dragon
+C 0x6AF5 las cuatro rectas
+C 0x6AF8 las cuatro lineas
+C 0x6AFB 1 = hay salida
+C 0x6B00 y los pasos en diagonal
+L 0x6B03 defiende_caballo_dragon
+C 0x6B03 las cuatro diagonales
+C 0x6B06 las cuatro lineas
+C 0x6B09 1 = hay salida
+C 0x6B0E y los pasos rectos
+L 0x6B11 defiende_linea
+C 0x6B11 ocho casillas como mucho
+C 0x6B13 la casilla que se mira
+C 0x6B16 la casilla de la linea
+C 0x6B1A la casilla de la linea
+C 0x6B21 un paso mas
+C 0x6B27 pieza del jugador en el tablero de pruebas
+C 0x6B2B una suya: se acabo la linea
+C 0x6B2D el tablero de pruebas del ordenador
+C 0x6B32 lo que haya del ordenador
+C 0x6B35 la prueba
+C 0x6B39 lo que habia en esa casilla
+C 0x6B3C 1 = hay salida
+C 0x6B3F se ha comido algo, o ya hay salida
+L 0x6B46 defiende_soltando Suelta una pieza del jugador al lado de su rey
+C 0x6B46 siete clases
+C 0x6B48 0xE432 + clase: las manos de prueba
+C 0x6B50 no tiene
+C 0x6B53 la casilla que se mira
+C 0x6B56 desde que casilla se puede soltar (0x6B81 + clase)
+C 0x6B5E 7: el peon
+C 0x6B62 las tres columnas junto al rey, con peon o no
+C 0x6B65 cual de las tres columnas
+C 0x6B6D ya tiene uno en la columna
+C 0x6B70 0xD5 la torre ... 0xDB el peon
+C 0x6B73 de donde mueve la defensa
+C 0x6B78 la pieza que defiende
+C 0x6B7B basta con probar una: tapa lo mismo que otra
+D 0x6B82 0x6B89 desde_donde_soltar Primera casilla permitida al soltar torre, alfil, oro, plata (0x0C), caballo (0x22), lanza y peon (0x17)
+F 0x6B82 7
+L 0x6B89 columnas_junto_al_rey Si hay peon del jugador en las tres columnas de su rey
+C 0x6B89 tres columnas: la del rey y las de los lados
+C 0x6B97 la columna del rey del jugador
+C 0x6B9A la casilla de la primera fila, una a la izquierda
+C 0x6B9C pieza del jugador en el tablero de pruebas
+C 0x6B9F de fila en fila
+C 0x6BA8 un peon del jugador sin promocionar
+C 0x6BB8 columna ocupada
+L 0x6BBF prueba_defensa_soltada
+C 0x6BC0 (no se vuelve a mirar)
+C 0x6BC3 la casilla que se mira
+C 0x6BC6 a donde mueve la defensa
+C 0x6BC9 pieza del jugador en el tablero de pruebas
+C 0x6BCC la pieza que defiende
+C 0x6BCF la pieza soltada
+C 0x6BD0 mapas de ataques, a cero
+C 0x6BD3 a donde llega el ordenador
+C 0x6BD6 se ha salvado el rey?
+C 0x6BD9 tablero de pruebas = tablero de verdad
+C 0x6BDC vuelve a poner la jugada que se examina
+L 0x6BE0 repone_jugada Vuelve a hacer en el tablero de pruebas la jugada que se examina
+C 0x6BE4 de donde sale (0xC9 a 0xCF, soltar)
+C 0x6BE7 sale de la mano o del tablero?
+C 0x6BEB pieza del ordenador en el tablero de pruebas
+C 0x6BEE la casilla de salida, vacia
+C 0x6BF0 a donde va
+C 0x6BF3 pieza del jugador en el tablero de pruebas
+C 0x6BF6 y lo comido, fuera
+C 0x6BF8 a donde va
+C 0x6BFB pieza del ordenador en el tablero de pruebas
+C 0x6BFE si promociona
+C 0x6C02 promocionada?
+C 0x6C04 siete mas
+C 0x6C06 la pieza que se prueba
+C 0x6C0A la pieza
+C 0x6C10 a donde va
+C 0x6C13 pieza del ordenador en el tablero de pruebas
+C 0x6C16 la pieza que se prueba
+C 0x6C19 la soltada, en su sitio
+L 0x6C1F sigue_en_jaque Si al rey del jugador ya no llega nadie, 0xE4A5 = 1
+C 0x6C1F a donde mueve la defensa
+C 0x6C23 la pieza que defiende
+C 0x6C26 si lo que mueve es el rey, la casilla nueva
+C 0x6C2A si no, donde esta el rey
+C 0x6C2F cuantas del ordenador llegan ahi
+C 0x6C32 llega alguien
+C 0x6C35 no: hay salida
+C 0x6C36 1 = hay salida
+D 0x6C3A 0x6C5A rutinas_defensa La rutina de cada pieza, de 0 a 15
+F 0x6C3A w8
+B 0x6C5A ===== LAS REGLAS =====
+L 0x6C5A azar El registro R mas lo que hubiera en 0xE463
+C 0x6C5B la semilla
+C 0x6C5F el registro R del Z80 cambia con cada instruccion
+C 0x6C63 y se guarda cruzado para la proxima vez
+C 0x6C65 la semilla
+L 0x6C6B casilla_de A = columna D + 11 x fila E
+C 0x6C6E fila 0
+C 0x6C73 once casillas por fila
+L 0x6C7B comprueba_jugada La jugada del jugador: 0xE45A = 1 si no vale
+C 0x6C7B la columna donde esta la mano
+C 0x6C7E la columna de donde salio la pieza
+C 0x6C82 columnas
+C 0x6C85 la fila donde esta la mano
+C 0x6C88 la fila de donde salio la pieza
+C 0x6C8C filas
+C 0x6C8F la columna de donde salio la pieza
+C 0x6C92 de la mesa?
+C 0x6C97 la casilla de llegada
+C 0x6C9A que pieza del jugador hay ahi
+C 0x6C9D en el destino hay una suya
+C 0x6CA1 la casilla de salida (de 0xD5 a 0xDB, de la mano)
+C 0x6CA4 que pieza del jugador hay ahi
+C 0x6CA7 en la salida no hay nada
+C 0x6CAA ni es del jugador
+C 0x6CB1 torre
+C 0x6CB6 torre promovida
+C 0x6CBB alfil
+C 0x6CC0 alfil promovido
+C 0x6CC5 lanza
+C 0x6CC9 las demas, con su lista
+C 0x6CCC como se mueve
+C 0x6CCF como se mueve: las columnas
+C 0x6CD3 como se mueve: las filas
+C 0x6CD7 ocho movimientos
+C 0x6CDC cuantas columnas se mueve
+C 0x6CDF coincide la columna
+C 0x6CE5 cuantas filas se mueve
+C 0x6CE8 y la fila: vale
+L 0x6CF0 no_vale
+C 0x6CF0 no vale
+C 0x6CF2 1 = la jugada no vale
+L 0x6CF6 carga_movimientos Los ocho (columna, fila) de la pieza A, de 0x81C6 a 0xE44A
+C 0x6CFA dos bytes por pieza
+C 0x6D07 como se mueve: las columnas
+C 0x6D0A ocho columnas y ocho filas
+L 0x6D10 vale_lanza
+C 0x6D10 cuantas columnas se mueve
+C 0x6D13 la lanza no cambia de columna
+C 0x6D16 cuantas filas se mueve
+C 0x6D1C ni va hacia atras
+C 0x6D1F un paso: vale
+C 0x6D22 de fila en fila
+C 0x6D24 la casilla de llegada
+L 0x6D2A vale_dragon
+C 0x6D2A cuantas filas se mueve
+C 0x6D2E cuantas columnas se mueve
+C 0x6D31 es un solo paso?
+C 0x6D34 un paso en cualquier direccion: vale
+L 0x6D35 vale_torre
+C 0x6D35 cuantas filas se mueve
+C 0x6D38 si no cambia de fila
+C 0x6D3B cuantas columnas se mueve
+C 0x6D3E de lado
+C 0x6D40 la casilla de llegada
+C 0x6D46 cuantas columnas se mueve
+C 0x6D49 ni de columna: no vale
+C 0x6D4D cuantas filas se mueve
+C 0x6D50 de fila en fila
+C 0x6D52 la casilla de llegada
+L 0x6D58 vale_caballo_dragon
+C 0x6D58 cuantas filas se mueve
+C 0x6D5C cuantas columnas se mueve
+C 0x6D5F es un solo paso?
+C 0x6D62 un paso en cualquier direccion: vale
+L 0x6D63 vale_alfil
+C 0x6D63 cuantas columnas se mueve
+C 0x6D66 cuantas filas se mueve
+C 0x6D69 tantas columnas como filas
+C 0x6D6C cuantas columnas se mueve
+C 0x6D6F una diagonal
+C 0x6D71 la casilla de llegada
+C 0x6D79 o al reves
+C 0x6D7D cuantas columnas se mueve
+C 0x6D80 la otra diagonal
+C 0x6D82 la casilla de llegada
+L 0x6D88 vale_soltar Soltar una pieza de la mano
+C 0x6D88 la casilla de llegada
+C 0x6D8B que pieza del jugador hay ahi
+C 0x6D8E el tablero del ordenador
+C 0x6D94 la casilla de llegada tiene que estar vacia
+C 0x6D9B la fila de donde salio la pieza
+C 0x6D9E la clase
+C 0x6DA0 cuantas tiene en la mano
+C 0x6DA3 no le queda ninguna
+C 0x6DA7 la fila donde esta la mano
+C 0x6DAA en la primera fila
+C 0x6DAE la fila de donde salio la pieza
+C 0x6DB1 ni caballo, ni lanza, ni peon: no tendrian salida
+C 0x6DB6 la fila donde esta la mano
+C 0x6DB9 en la segunda
+C 0x6DBD la fila de donde salio la pieza
+C 0x6DC0 el caballo, tampoco
+C 0x6DC5 la fila de donde salio la pieza
+C 0x6DC8 si no es un peon, vale
+C 0x6DCB la columna donde esta la mano
+C 0x6DCE la primera casilla de la columna
+C 0x6DD0 que pieza del jugador hay ahi
+C 0x6DD6 nueve filas
+C 0x6DD9 un peon suyo sin promocionar
+C 0x6DDB dos peones en columna: prohibido
+L 0x6DE2 camino_libre Ninguna pieza en medio, de C en C casillas
+C 0x6DE6 sin signo
+C 0x6DE9 casillas contiguas: no hay nada en medio
+C 0x6DEC desde la menor de las dos
+C 0x6DF2 que pieza del jugador hay ahi
+C 0x6DF6 que pieza del ordenador hay ahi
+C 0x6DFF hay una pieza en medio
+L 0x6E09 un_paso Acarreo si no se mueve mas de una casilla en ninguna direccion
+C 0x6E0D sin signo
+C 0x6E15 sin signo
+C 0x6E1A la mayor
+C 0x6E1B menos de dos
+L 0x6E1E comprueba_libro Si la jugada del libro se puede hacer
+C 0x6E1E columna de llegada
+C 0x6E21 columna de salida (0xFF, de la mano)
+C 0x6E24 columnas
+C 0x6E25 cuantas columnas se mueve
+C 0x6E28 fila de llegada
+C 0x6E2B fila de salida, o que pieza de la mano
+C 0x6E2E filas
+C 0x6E2F cuantas filas se mueve
+C 0x6E32 columna de salida (0xFF, de la mano)
+C 0x6E35 de la mano?
+C 0x6E3A a donde mueve el ordenador
+C 0x6E3D que pieza del ordenador hay ahi
+C 0x6E40 en el destino hay una suya
+C 0x6E44 de donde mueve el ordenador
+C 0x6E47 que pieza del ordenador hay ahi
+C 0x6E4A en la salida no hay nada
+C 0x6E4E el rey
+C 0x6E52 a donde mueve el ordenador
+C 0x6E55 cuantas del jugador llegan ahi
+C 0x6E58 no a una casilla atacada
+C 0x6E5F torre
+C 0x6E64 torre promovida
+C 0x6E69 alfil
+C 0x6E6E alfil promovido
+C 0x6E73 lanza
+C 0x6E78 las demas, con su lista
+C 0x6E7A la pieza
+C 0x6E7D como se mueve
+C 0x6E80 como se mueve: las columnas
+C 0x6E84 como se mueve: las filas
+C 0x6E88 ocho movimientos
+C 0x6E8D cuantas columnas se mueve
+C 0x6E90 coincide la columna
+C 0x6E96 las filas, del reves
+C 0x6E98 cuantas filas se mueve
+C 0x6E9C vale
+L 0x6EA6 libro_lanza
+C 0x6EA6 cuantas columnas se mueve
+C 0x6EA9 la lanza no cambia de columna
+C 0x6EAD cuantas filas se mueve
+C 0x6EB1 ni va hacia atras
+C 0x6EB6 un paso: vale
+C 0x6EB9 a donde mueve el ordenador
+L 0x6EBF libro_dragon
+C 0x6EBF cuantas filas se mueve
+C 0x6EC3 cuantas columnas se mueve
+C 0x6EC6 es un solo paso?
+C 0x6EC9 un paso en cualquier direccion: vale
+L 0x6ECA libro_torre
+C 0x6ECA cuantas filas se mueve
+C 0x6ECE si no cambia de fila
+C 0x6ED0 cuantas columnas se mueve
+C 0x6ED5 a donde mueve el ordenador
+C 0x6EDB cuantas columnas se mueve
+C 0x6EDE ni de columna: no vale
+C 0x6EE2 cuantas filas se mueve
+C 0x6EE7 a donde mueve el ordenador
+L 0x6EED libro_caballo_dragon
+C 0x6EED cuantas filas se mueve
+C 0x6EF1 cuantas columnas se mueve
+C 0x6EF4 es un solo paso?
+C 0x6EF7 un paso en cualquier direccion: vale
+L 0x6EF8 libro_alfil
+C 0x6EF8 cuantas columnas se mueve
+C 0x6EFB cuantas filas se mueve
+C 0x6EFE tantas columnas como filas
+C 0x6F01 cuantas columnas se mueve
+C 0x6F06 a donde mueve el ordenador
+C 0x6F0E o al reves
+C 0x6F12 cuantas columnas se mueve
+C 0x6F17 a donde mueve el ordenador
+L 0x6F1D libro_soltar
+C 0x6F1D a donde mueve el ordenador
+C 0x6F20 que pieza del jugador hay ahi
+C 0x6F23 el tablero del ordenador
+C 0x6F2D la casilla de llegada tiene que estar vacia
+C 0x6F30 fila de salida, o que pieza de la mano
+C 0x6F33 7 menos la de 0xE45F
+C 0x6F37 cuantas tiene en la mano el ordenador
+C 0x6F3A no le queda ninguna
+C 0x6F3E fila de llegada
+C 0x6F41 en la ultima fila
+C 0x6F45 fila de salida, o que pieza de la mano
+C 0x6F48 ni peon, ni lanza, ni caballo
+C 0x6F4D fila de salida, o que pieza de la mano
+C 0x6F50 el caballo
+C 0x6F54 fila de llegada
+C 0x6F57 tampoco en la penultima
+C 0x6F5C fila de salida, o que pieza de la mano
+C 0x6F5F si no es un peon, vale
+C 0x6F62 columna de llegada
+C 0x6F65 la primera casilla de la columna
+C 0x6F67 que pieza del ordenador hay ahi
+C 0x6F70 un peon suyo sin promocionar
+C 0x6F72 dos peones en columna: prohibido
+B 0x6F79 ===== LAS APERTURAS DE MEMORIA =====
+L 0x6F79 abre_libro Los dos punteros del libro 0xE466 y las 40 marcas a cero
+C 0x6F79 el libro de aperturas (0x63, se acabo)
+C 0x6F7C dos bytes por libro
+C 0x6F81 las reglas (0x72D2)
+C 0x6F88 las reglas del libro
+C 0x6F8C y la lista de serie (0x72EC)
+C 0x6F93 la lista de serie del libro
+C 0x6F97 ninguna jugada hecha todavia
+L 0x6FA5 juega_de_libro La siguiente jugada de memoria; si se acaba, 0xE466 = 0x63
+C 0x6FA5 tablero de pruebas = tablero de verdad
+C 0x6FA8 mapas de ataques, a cero
+C 0x6FAB a donde llega el jugador
+C 0x6FAE a donde llega el ordenador
+C 0x6FB1 las reglas, desde la primera
+C 0x6FB5 las marcas de lo que ya ha jugado del libro
+C 0x6FBC esta ya se jugo
+C 0x6FC2 no hay mas reglas
+C 0x6FC5 1: si hay tal pieza en tal sitio, tal jugada
+C 0x6FC9 2: si la hay, cambia de libro
+C 0x6FCD cinco bytes por regla
+C 0x6FD7 en que casilla
+C 0x6FDA pieza del jugador en el tablero de pruebas
+C 0x6FDD que pieza
+C 0x6FE2 hasta que jugada vale el cambio
+C 0x6FE5 0xFF, siempre (ninguna lo usa)
+C 0x6FE9 jugadas hechas entre los dos (hasta 100)
+C 0x6FEC ya es tarde
+C 0x6FEF el libro nuevo
+C 0x6FF2 el libro de aperturas (0x63, se acabo)
+C 0x6FF5 abre ese libro
+C 0x6FFA en que casilla
+C 0x6FFD pieza del jugador en el tablero de pruebas
+C 0x7000 que pieza
+C 0x7005 de donde
+C 0x7008 de donde mueve el ordenador
+C 0x700B a donde
+C 0x700E a donde mueve el ordenador
+C 0x7011 jugadas hechas entre los dos (hasta 100)
+C 0x7014 la marca: en que jugada se hizo
+C 0x7019 la lista de serie, en orden
+C 0x701D las marcas de la lista de serie
+C 0x7024 esta ya se jugo
+C 0x702A se acabo
+C 0x702D el libro ha terminado
+C 0x702F el libro de aperturas (0x63, se acabo)
+C 0x7034 de donde
+C 0x7037 de donde mueve el ordenador
+C 0x703A a donde
+C 0x703D a donde mueve el ordenador
+C 0x7040 jugadas hechas entre los dos (hasta 100)
+C 0x7043 la marca: en que jugada se hizo
+C 0x7048 dos bytes por jugada
+C 0x7051 el libro de aperturas (0x63, se acabo)
+C 0x7054 no hay jugada
+C 0x7058 si promociona
+C 0x705B a donde mueve el ordenador
+C 0x705E saca su columna (L) y su fila (H)
+C 0x7062 fila de llegada
+C 0x7066 columna de llegada
+C 0x7069 de donde mueve el ordenador
+C 0x706C de la mano?
+C 0x7070 saca su columna (L) y su fila (H)
+C 0x7074 columna de salida (0xFF, de la mano)
+C 0x7078 fila de salida, o que pieza de la mano
+C 0x707D la clase, del 1 al 7
+C 0x707F fila de salida, o que pieza de la mano
+C 0x7084 columna de salida (0xFF, de la mano)
+C 0x7087 de entrada, vale
+C 0x7088 1 = la jugada no vale
+C 0x708B se puede hacer?
+C 0x708E 1 = la jugada no vale
+C 0x7092 no se puede hacer: la siguiente
+C 0x7095 a donde mueve el ordenador
+C 0x7098 cuantas del jugador llegan ahi
+C 0x709B cuantas piezas del ordenador llegan a cada casilla
+C 0x70A1 columna de salida (0xFF, de la mano)
+C 0x70A4 si suelta una pieza no mira si se la comen
+C 0x70A9 el jugador llega con tantas piezas o mas
+C 0x70AC la siguiente
+C 0x70AF deja algo en peligro?
+C 0x70B2 1 = la jugada no vale
+C 0x70B5 deja algo en peligro: la siguiente
+C 0x70BA sin amenaza
+L 0x70BE libro_sin_riesgo Hace la jugada del libro en el tablero de pruebas y mira si deja algo en peligro
+C 0x70BE tablero de pruebas = tablero de verdad
+C 0x70C1 mapas de ataques, a cero
+C 0x70C4 a donde mueve el ordenador
+C 0x70C7 pieza del ordenador en el tablero de pruebas
+C 0x70CA el tablero de pruebas del jugador
+C 0x70D0 columna de salida (0xFF, de la mano)
+C 0x70D3 si suelta una pieza, la da por buena
+C 0x70D8 de donde mueve el ordenador
+C 0x70DB pieza del ordenador en el tablero de pruebas
+C 0x70DE la pieza, en el destino
+C 0x70E2 fuera de donde estaba
+C 0x70E3 y lo comido, fuera
+C 0x70E6 a donde llega el jugador
+C 0x70E9 a donde llega el ordenador
+C 0x70EC mide amenazas y peligros
+C 0x70EF PELIGRO: la pieza mas cara que le pueden comer
+C 0x70F3 nada en peligro
+C 0x70F4 jugadas hechas entre los dos (hasta 100)
+C 0x70F7 en las seis primeras
+C 0x70FB la casilla de llegada
+C 0x70FE si el jugador acaba de mover a 0x3D (4e), da igual
+C 0x7101 no sirve
+C 0x7103 1 = la jugada no vale
+B 0x7107 ===== EL VIDEO Y EL FINAL =====
+L 0x7107 prepara_video SCREEN 2, sprites de 16 x 16 y todo negro
+C 0x710C uno de cada dos cuadros
+C 0x710F los ocho registros
+C 0x7111 0x7154
+C 0x7120 toda la VRAM a cero
+C 0x712A nombres: 0 a 255, tres veces
+C 0x713B los dibujos de los sprites
+C 0x7147 y donde esta cada uno
+D 0x7154 0x715C registros_vdp R0 a R7: SCREEN 2, sprites de 16 x 16, fondo negro; nombres en 0x3800, colores en 0x2000, dibujos en 0, sprites en 0x3B00 y 0x1800
+F 0x7154 8
+L 0x715C fin_de_partida Musica, quien ha ganado y que hacer despues
+C 0x715E quien ha ganado
+C 0x7160 la musica de perder
+C 0x7165 la musica de ganar
+C 0x7168 seis letras de 16 lineas
+C 0x716B ancho y alto del dibujo
+C 0x716E donde
+C 0x7175 "anata", el jugador
+C 0x7178 en rojo
+C 0x717C "COM"
+C 0x717F en azul claro
+C 0x7181 las letras
+C 0x7184 dos letras
+C 0x7187 ancho y alto del dibujo
+C 0x718A donde
+C 0x718D "no"
+C 0x7192 las letras
+C 0x7195 dos letras
+C 0x7198 ancho y alto del dibujo
+C 0x719B donde
+C 0x719E "ka"
+C 0x71A3 las letras
+C 0x71A6 dos letras
+C 0x71A9 ancho y alto del dibujo
+C 0x71AC donde
+C 0x71AF "chi"
+C 0x71B4 las letras
+C 0x71B7 si hay algo sonando
+C 0x71BB espera a que acabe la musica
+C 0x71BD "HIT SPACE KEY!"
+C 0x71C7 y lo pinta
+C 0x71CA si hay algo sonando
+C 0x71CE el pip de la espera
+C 0x71D1 que tecla de ordenes hay apretada
+C 0x71D4 F3: grabar la partida
+C 0x71D8 F4: cargar otra
+C 0x71DC F5: volver a verla
+C 0x71E0 algun boton?
+C 0x71E4 un boton: otra partida
+C 0x71E6 borra el letrero
+C 0x71F0 y lo pinta
+C 0x71FE y lo pinta
+C 0x7201 a la cinta
+C 0x7210 y lo pinta
+C 0x7213 de la cinta
+C 0x7220 y lo pinta
+C 0x7223 en modo repeticion
+D 0x7227 0x7247 texto_hit_space Dos filas de 16 baldosas: "HIT SPACE KEY!"
+F 0x7227 16
+D 0x7247 0x7267 texto_vacio Lo mismo en blanco, para borrarlo
+F 0x7247 16
+L 0x7267 pinta_letras Dibujos sueltos por columnas: DE el dibujo, HL la pantalla, A el color, 0xE4F7 el tamanio
+C 0x7267 ancho y alto del dibujo
+C 0x726D el color
+C 0x7270 el dibujo
+C 0x7273 la tabla de colores
+C 0x7277 el color de esa linea
+C 0x727D cada ocho lineas
+C 0x7280 no ha llegado al final de la baldosa
+C 0x7282 a la baldosa de debajo
+C 0x728B la columna siguiente
+B 0x7294 ===== TABLAS DEL JUEGO =====
+D 0x7294 0x72B3 piezas_del_ordenador Las tres primeras filas del tablero, con dos bytes de borde entre fila y fila
+F 0x7294 11
+D 0x72B3 0x72D2 piezas_del_jugador Las tres ultimas
+F 0x72B3 11
+D 0x72D2 0x72EC libros_reglas Las reglas de los 13 libros de aperturas
+F 0x72D2 w13
+D 0x72EC 0x7306 libros_listas Las listas de serie de los 13 libros
+F 0x72EC w13
+D 0x7306 0x73E5 reglas_aperturas Cinco bytes. 1, casilla, pieza, de, a: si el jugador tiene esa pieza ahi, contesta esa jugada. 2, casilla, pieza, libro, jugada: cambia de libro si no se ha pasado de esa jugada. 0 acaba
+F 0x7306 5,5,5,5,5,5,5,5,5,5,5,1,5,5,1,5,5,1,5,5,5,1,5,5,5,5,1,5,1,5,5,1,5,5,5,1,5,5,5,5,1,5,5,5,5,5,5,1,5,5,5,5,1,1,1
+D 0x73E5 0x75B4 listas_aperturas Parejas de casillas, de donde y a donde; 0xC9 a 0xCF, soltar una pieza. 0 acaba cada libro
+F 0x73E5 41,41,37,43,35,39,41,33,29,33,45,21,25
+B 0x75B4 ===== EL SONIDO =====
+B 0x75B4 Notas de 1 (sol de la segunda octava, un poco alto: 99,96 Hz) en adelante, de semitono en semitono; 0xFE alarga la anterior, 0xFF calla y 0 acaba.
+L 0x75B4 sonido_espera Un pip corto; lo pide una y otra vez quien espera un boton
+D 0x75BA 0x75BE notas_espera Una nota aguda y dos silencios
+F 0x75BA 4
+L 0x75BE sonido_error
+D 0x75C4 0x75CF notas_error
+F 0x75C4 11
+L 0x75CF sonido_jaque
+D 0x75D8 0x75EA notas_jaque La voz A y la voz B
+F 0x75D8 9
+L 0x75EA sonido_coger
+D 0x75F0 0x75F4 notas_coger
+F 0x75F0 4
+L 0x75F4 resto_sonido_sube Nadie la llama: ocho notas subiendo
+D 0x75FA 0x7602 notas_sube Un sonido que no pide nadie
+F 0x75FA 8
+L 0x7602 sonido_deshacer
+D 0x760B 0x7612 notas_deshacer Las dos voces tocan lo mismo
+F 0x760B 7
+L 0x7612 resto_sonido_baja Solo la llama 0x47E8, que tampoco llama nadie: diez notas bajando
+D 0x7618 0x7623 notas_baja Otro que no suena nunca
+F 0x7618 11
+L 0x7623 golpe_de_pieza La pieza contra el tablero: ruido escrito a mano en el PSG
+C 0x7623 R7 = 0x9C: tono en A y B, ruido en C
+C 0x7626 al PSG
+C 0x7629 R6 = 0x0F: el ruido, mas bien agudo
+C 0x762C al PSG
+C 0x762F R10 = 15: a todo volumen
+C 0x7632 al PSG
+C 0x7635 10000 vueltas: menos de una decima
+C 0x763D R7 = 0xB8: otra vez solo tonos
+C 0x7640 al PSG
+C 0x7643 R10 = 0
+L 0x7649 musica_perdida
+D 0x7652 0x7674 notas_perdida La voz A y la voz B
+F 0x7652 17
+L 0x7674 musica_ganada
+D 0x767D 0x76CF notas_ganada La voz A y la voz B
+F 0x767D 41
+L 0x76CF toca_dos_voces HL la voz A, DE la voz B; 14 cuadros por nota
+C 0x76CF 14 cuadros por nota
+C 0x76D1 cuadros por nota
+C 0x76D4 las dos voces
+C 0x76D8 las dos voces, a leer la primera nota
+C 0x76EC la envolvente de la voz A
+C 0x76EF y la de la voz B
+C 0x76FE a sonar
+C 0x7700 si hay algo sonando
+L 0x7704 toca_una_voz HL la voz A; 4 cuadros por nota
+C 0x7704 4 cuadros por nota
+C 0x7706 la voz B, en silencio
+D 0x770B 0x7729 notas_silencio Treinta silencios: la voz B cuando no hay
+F 0x770B 15
+L 0x7729 reloj_sin_uso Descuenta 0xE49E y avisa en 0xE49F; nadie los pone ni los mira
+C 0x7729 el reloj que nadie pone en marcha
+C 0x772F el reloj que nadie pone en marcha
+C 0x7736 su aviso
+D 0x773D 0x7759 envolvente_a El volumen de la voz A, un valor cada dos cuadros
+F 0x773D 14
+D 0x7759 0x776E envolvente_b El de la voz B
+F 0x7759 21
+D 0x776E 0x77F6 periodos El periodo de cada nota, desde sol 2 (0x045F)
+F 0x776E w12
+D 0x77F6 0x77F8 relleno_2 Dos ceros
+F 0x77F6 2
+L 0x77F8 interrupcion Cada cuadro: el sonido y las teclas para salir de la demostracion
+C 0x77F8 la BIOS no guarda IX ni IY
+C 0x7800 no hace nada
+C 0x7803 uno de cada dos cuadros
+C 0x7807 uno de cada dos cuadros
+C 0x780A solo en uno de cada dos cuadros
+C 0x780E uno de cada dos cuadros
+C 0x7811 el sonido
+C 0x7814 cuadros para la demostracion: 512 sin tocar nada
+C 0x7818 cuadros sin tocar nada en la presentacion
+C 0x781B el boton del mando 1
+C 0x7825 y el del 2
+C 0x782F las nueve primeras filas del teclado
+C 0x7837 ninguna tecla
+C 0x784A se tira lo guardado
+C 0x784C alguien ha tocado algo
+C 0x784E han tocado algo
+L 0x7853 toca Un paso de las dos voces
+C 0x7853 si hay algo sonando
+C 0x7857 no hay nada sonando
+C 0x7858 dos voces
+C 0x785A la voz A
+C 0x785F la voz, 0 o 1
+C 0x7863 una voz
+C 0x7867 la voz, 0 o 1
+C 0x786B la voz, 0 o 1
+C 0x786E los campos de la voz B estan un byte detras
+L 0x7873 toca_voz La voz de IX
+C 0x7876 le queda nota
+C 0x7879 cuadros de la nota
+C 0x7885 la nota
+C 0x7886 0: se acabo
+C 0x7890 0xFE: sigue la anterior
+C 0x7892 sigue la envolvente
+C 0x7894 0xFF: silencio
+C 0x78A3 volumen 0
+C 0x78A5 registro 8 o 9
+C 0x78B1 la envolvente
+C 0x78B5 se acabo: volumen 0
+C 0x78C4 callada
+C 0x78CA dos bytes por nota, desde la 1
+C 0x78D2 la voz, 0 o 1
+C 0x78D5 registros 0 y 1, o 2 y 3
+C 0x78D9 al PSG
+C 0x78DF al PSG
+C 0x78E2 la envolvente, desde el principio
+L 0x78F4 calla Se acabo la melodia
+C 0x78F4 nada sonando
+C 0x78FF y volumen 0
+C 0x7902 al PSG
+B 0x7906 ===== LOS DIBUJOS DE LA PRESENTACION =====
+L 0x7906 escribe_psg El registro D = E
+D 0x790A 0x799A letras_titulo Los dos kanji de "shougi", 24 x 24, por columnas
+F 0x790A 24
+D 0x799A 0x7BA2 letras_opciones Letras de 16 x 16 en cuatro trozos: COM, A, NA, TA, NO, KATSU, CHI, SEN, TE, HI, KAKU, RAKU, ROKU, MAI
+F 0x799A 8
+D 0x7BA2 0x7D0A rotulos_opciones Las diez opciones, dos filas de 18 trozos
+F 0x7BA2 18
+D 0x7D0A 0x7E12 mapa_habitacion 22 x 12 baldosas de 0x8246: la habitacion
+F 0x7D0A 22
+D 0x7E12 0x7F92 sprites_jugadores Doce sprites de 16 x 16: los dos jugadores
+F 0x7E12 32
+D 0x7F92 0x7FC2 atributos_jugadores Y, X, dibujo y color
+F 0x7F92 4
+B 0x7FC2 ===== LA PRESENTACION =====
+L 0x7FC2 presentacion Dibuja la presentacion y elige la opcion
+C 0x7FC2 a cero la espera
+C 0x7FC5 cuadros sin tocar nada en la presentacion
+C 0x7FC8 modo normal
+C 0x7FC9 0, partida; 1, demostracion; 2, repeticion
+C 0x7FCF los dibujos, a cero
+C 0x7FD9 blanco sobre negro
+C 0x7FE4 los 17 sprites
+C 0x7FEB fuera de la pantalla
+C 0x7FF8 los dibujos de los dos jugadores
+C 0x8004 y sus doce sprites
+C 0x8010 tres columnas de 24 lineas
+C 0x8013 ancho y alto del dibujo
+C 0x8016 donde
+C 0x8019 "sho" de shougi
+C 0x801C en rojo claro
+C 0x801E las letras
+C 0x8021 donde
+C 0x8024 "gi"
+C 0x8029 las letras
+C 0x802C la primera opcion
+C 0x802D la opcion que se ensenia, de 0 a 9
+C 0x8036 su rotulo
+C 0x8039 la habitacion: 22 x 12 baldosas (0x7D0A)
+C 0x8043 y lo pinta
+C 0x8046 "COPYRIGHT (c)1985 PONY INC."
+C 0x8050 y lo pinta
+D 0x8059 0x8072 texto_copyright "COPYRIGHT (c)1985 PONY INC."
+F 0x8059 25
+L 0x8072 espera_opcion
+C 0x8072 si hay algo sonando
+C 0x8076 que haya siempre algo sonando
+C 0x8079 cuadros sin tocar nada, de 256 en 256
+C 0x807C 512 cuadros sin tocar nada
+C 0x8080 algun boton?
+C 0x8084 boton: elegida
+C 0x8086 los sprites de la partida
+C 0x8092 la opcion que se ensenia, de 0 a 9
+C 0x8095 de 1 a 10
+C 0x8097 la demostracion
+C 0x8099 0, partida; 1, demostracion; 2, repeticion
+C 0x809C con las piezas de la opcion 1
+C 0x809D la opcion que se ensenia, de 0 a 9
+C 0x80A2 hacia donde empuja
+C 0x80A8 arriba
+C 0x80AC abajo
+C 0x80B2 la anterior
+C 0x80BB antes de la primera, la ultima
+C 0x80BF la siguiente
+C 0x80C2 despues de la ultima, la primera
+C 0x80CC la opcion que se ensenia, de 0 a 9
+C 0x80D5 su rotulo
+C 0x80D8 una por pulsacion
+C 0x80DB la espera de la demostracion, desde cero
+C 0x80DE cuadros sin tocar nada en la presentacion
+L 0x80E4 pinta_opcion El rotulo de la opcion 0xE605
+C 0x80E9 la opcion que se ensenia, de 0 a 9
+C 0x80EF 36 baldosas por opcion
+C 0x80F1 por
+C 0x8105 un trozo de letra
+L 0x8117 pinta_baldosa_opcion Un trozo de letra de 0x799A
+C 0x8120 ocho bytes por dibujo
+C 0x8122 por
+C 0x812E el dibujo
+C 0x8134 la tabla de colores
+C 0x813B azul claro sobre negro
+B 0x8141 ===== LAS PIEZAS =====
+D 0x8141 0x8166 pasos Los pasos de cada pieza sobre el tablero de 11 x 11, vistos por el jugador; 0 acaba
+F 0x8141 9,7,6,3,2,5,5
+D 0x8166 0x8186 pasos_por_pieza Donde empiezan los de cada pieza, de 0 a 15
+F 0x8166 w8
+D 0x8186 0x8196 valores_captura Lo que vale comerse cada pieza: rey 40, torre 17, alfil 16, oro 8, plata 8, caballo 4, lanza 4, peon 1; promovidas 22, 20, -, 8, 6, 5 y 2
+F 0x8186 16
+D 0x8196 0x81A6 valores_jugador Lo que vale una pieza del jugador amenazada: las promovidas, 22, 22, -, 8, 8, 8 y 8
+F 0x8196 16
+D 0x81A6 0x81B6 valores_atacante Lo que arriesga el jugador al atacar con cada una
+F 0x81A6 16
+D 0x81B6 0x81C6 valores_ordenador Lo que vale una pieza del ordenador amenazada: caballo y lanza promovidos valen 4, y el peon promovido 1
+F 0x81B6 16
+D 0x81C6 0x81E6 movimientos_por_pieza Donde empiezan los movimientos de cada pieza, de 0 a 15
+F 0x81C6 w8
+D 0x81E6 0x8246 movimientos Para comprobar la jugada del jugador: ocho columnas y ocho filas (ninguno, rey, oro, plata, caballo, peon)
+F 0x81E6 8
+B 0x8246 ===== LOS DIBUJOS DE LA PARTIDA =====
+D 0x8246 0x8A0E baldosas 249 dibujos de 8 x 8: piezas, tablero, letras y rotulos. Los de 0x867E a 0x877D (COM, anata) se leen tambien por columnas de 16
+F 0x8246 8
+D 0x8A0E 0x8B07 colores_de_baldosa Que juego de colores lleva cada una
+F 0x8A0E 16
+D 0x8B07 0x8C8F juegos_de_colores 49 juegos de ocho colores, uno por linea
+F 0x8B07 8
+D 0x8C8F 0x8CA3 ventana_promocion 5 x 4 baldosas: "nari" (promociona) y "naranai" (no promociona)
+F 0x8C8F 5
+D 0x8CA3 0x8CB7 mapa_ponyca 5 x 4 baldosas: el logotipo
+F 0x8CA3 5
+D 0x8CB7 0x8CCF mapa_orilla La orilla de arriba del tablero
+F 0x8CB7 24
+D 0x8CCF 0x8D60 mapa_abajo 29 x 5 baldosas: la orilla de abajo, "teme" (numero de jugada), "no teban" y "SYSTEM SOFT"
+F 0x8CCF 29
+D 0x8D60 0x8E00 sprites_mano La mano abierta (tres sprites) y dos huecos
+F 0x8D60 32
+D 0x8E00 0x8EA0 sprites_mano_cogiendo La mano que lleva una pieza, y la flecha de la promocion
+F 0x8E00 32
+D 0x8EA0 0x8EF8 atributos_partida Y, X, dibujo y color de los 22 sprites, casi todos fuera de la pantalla
+F 0x8EA0 4
+D 0x8EF8 0x8F5E parejas_de_baldosas La baldosa de arriba y la de abajo: 0 a 30, las piezas; 31 en adelante, las juntas
+F 0x8EF8 2
+D 0x8F5E 0x8FEE cifras_jugador Del dos al diez en kanji, 8 x 16
+F 0x8F5E 16
+D 0x8FEE 0x907E cifras_ordenador Lo mismo, del reves
+F 0x8FEE 16
+D 0x907E 0x911E cifras Del 0 al 9, 8 x 16: el numero de jugada
+F 0x907E 16
+D 0x911E 0x915E letras_jaque "oute" en su recuadro, 32 x 16, por columnas
+F 0x911E 16
+D 0x915E 0xC000 relleno_3 Relleno que no lee nadie, igual que el de 0x406C: lo que habia en la memoria
+F 0x915E 25
